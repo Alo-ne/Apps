@@ -40,6 +40,10 @@ func NewStore() (Store, error) {
 		log.Println(err)
 		secret = rand.Text()
 	}
+	return OpenStore(secret)
+}
+
+func OpenStore(secret string) (Store, error) {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return nil, err

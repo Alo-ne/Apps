@@ -286,6 +286,7 @@ export default function EmailViewer({
           <button
             onClick={onClose}
             className="p-2 rounded-lg hover:bg-[var(--d2-surface-hover)] text-[var(--d2-text-secondary)] hover:text-[var(--d2-text)] transition-colors"
+            title="Close"
           >
             <X className="w-5 h-5" />
           </button>

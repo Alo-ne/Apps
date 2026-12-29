@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Mail, Menu, ChevronLeft } from 'lucide-react'
+import { Mail, Menu } from 'lucide-react'
 
 import WebmailSidebar from './WebmailSidebar'
 import EmailList from './EmailList'
@@ -224,35 +224,20 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
-              className="h-full flex flex-col"
+              className="h-full"
             >
-              <div
-                className="md:hidden flex items-center gap-2 p-3"
-                style={{ borderBottom: '1px solid var(--d2-border-subtle)', background: 'var(--d2-bg-deep)' }}
-              >
-                <button
-                  onClick={() => setSelectedEmail(null)}
-                  className="flex items-center gap-2 transition-colors text-sm"
-                  style={{ color: 'var(--d2-text-muted)' }}
-                >
-                  <ChevronLeft size={16} />
-                  Back to {currentFolder.replace('custom:', '')}
-                </button>
-              </div>
-              <div className="flex-1 overflow-hidden">
-                <EmailViewer
-                  mailbox={mailbox}
-                  email={selectedEmail}
-                  userEmail={userEmail}
-                  myAddress={aliases?.length ? myAddressOf(selectedEmail, userEmail, aliases) : undefined}
-                  onClose={() => setSelectedEmail(null)}
-                  onReply={handleReply}
-                  onReplyAll={handleReplyAll}
-                  onForward={handleForward}
-                  onDelete={handleEmailDeleted}
-                  onEditDraft={handleEditDraft}
-                />
-              </div>
+              <EmailViewer
+                mailbox={mailbox}
+                email={selectedEmail}
+                userEmail={userEmail}
+                myAddress={aliases?.length ? myAddressOf(selectedEmail, userEmail, aliases) : undefined}
+                onClose={() => setSelectedEmail(null)}
+                onReply={handleReply}
+                onReplyAll={handleReplyAll}
+                onForward={handleForward}
+                onDelete={handleEmailDeleted}
+                onEditDraft={handleEditDraft}
+              />
             </motion.div>
           ) : (
             <motion.div

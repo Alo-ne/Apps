@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -38,6 +39,8 @@ func StartUpdater(app *application.App) error {
 	}
 	err = app.Updater.Init(updater.Config{
 		CurrentVersion: config.Version,
+		Platform:       "windows",
+		Arch:           "amd64",
 		Providers:      []updater.Provider{provider},
 		PublicKey:      key,
 	})
@@ -81,7 +84,11 @@ func (service *updateService) offerUpdate(newVersion string) {
 }
 
 func (service *updateService) installUpdate() {
-	if err := service.app.Updater.CheckAndInstall(service.app.Context()); err != nil {
+	install := func() error { return service.app.Updater.CheckAndInstall(service.app.Context()) }
+	if runtime.GOOS == "linux" {
+		install = func() error { return service.app.Browser.OpenURL(config.ReleaseURL) }
+	}
+	if err := install(); err != nil {
 		log.Println(err)
 	}
 }

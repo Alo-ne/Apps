@@ -1,7 +1,9 @@
 "use client";
 
+import { useRef } from "react";
 import { motion } from "framer-motion";
 import {
+  Check,
   Star,
   Paperclip,
   Clock,
@@ -10,12 +12,16 @@ import type { Email } from "@/lib/webmail/types";
 import { formatEmailDate, getDisplayName } from "@/lib/webmail/api";
 import AliasPill from "./AliasPill";
 
+const HOLD_MS = 400;
+
 interface EmailListItemProps {
   email: Email;
   userEmail: string;
   myAddress?: string;
   isSelected: boolean;
+  isSelecting: boolean;
   isActive: boolean;
+  onHold: (id: string) => void;
   onSelect: (id: string, checked: boolean) => void;
   onClick: (email: Email) => void;
   onStar: (id: string) => void;
@@ -26,17 +32,28 @@ export default function EmailListItem({
   userEmail,
   myAddress,
   isSelected,
+  isSelecting,
   isActive,
+  onHold,
   onSelect,
   onClick,
   onStar,
 }: EmailListItemProps) {
-  const handleCheckboxClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onSelect(email.id, !isSelected);
+  const holdTimer = useRef<number>(undefined);
+
+  const startHold = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    holdTimer.current = window.setTimeout(() => onHold(email.id), HOLD_MS);
+  };
+  const endHold = () => clearTimeout(holdTimer.current);
+
+  const handleClick = () => {
+    if (isSelecting) onSelect(email.id, !isSelected);
+    else onClick(email);
   };
 
   const handleStarClick = (e: React.MouseEvent) => {
+    if (isSelecting) return;
     e.stopPropagation();
     onStar(email.id);
   };
@@ -49,9 +66,12 @@ export default function EmailListItem({
     <motion.div
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
-      onClick={() => onClick(email)}
+      onPointerDown={startHold}
+      onPointerUp={endHold}
+      onPointerLeave={endHold}
+      onClick={handleClick}
       className={`
-        relative flex items-start gap-3 px-4 py-3 cursor-pointer
+        relative flex items-start gap-3 px-4 py-3 cursor-pointer select-none
         transition-all duration-200 border-b border-[var(--d2-border-subtle)]
         ${isActive
           ? 'bg-[var(--d2-primary-dim)] border-l-2 border-l-[var(--d2-primary)]'
@@ -60,43 +80,23 @@ export default function EmailListItem({
         ${!email.isRead ? 'bg-[var(--d2-surface-active)]' : ''}
       `}
     >
-      <div
-        onClick={handleCheckboxClick}
-        className={`
-          w-5 h-5 rounded border-2 flex-shrink-0 mt-1
-          flex items-center justify-center cursor-pointer
-          transition-all duration-200
-          ${isSelected
-            ? 'bg-[var(--d2-primary)] border-[var(--d2-primary)]'
-            : 'border-[var(--d2-border)] hover:border-[var(--d2-border-accent)]'
-          }
-        `}
-      >
-        {isSelected && (
-          <motion.svg
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="w-3 h-3 text-white"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-          </motion.svg>
-        )}
-      </div>
-
       <button
         onClick={handleStarClick}
         className={`
-          flex-shrink-0 mt-1 p-0.5 rounded transition-colors
+          flex-shrink-0 -mx-2.5 -mb-2.5 -mt-1 p-2.5 transition-colors
           ${email.isStarred
             ? 'text-yellow-400 hover:text-yellow-300'
             : 'text-[var(--d2-text-faint)] hover:text-yellow-400'
           }
         `}
       >
-        <Star className={`w-4 h-4 ${email.isStarred ? 'fill-current' : ''}`} />
+        {isSelected ? (
+          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-[var(--d2-primary)] text-white">
+            <Check className="w-4 h-4" strokeWidth={3} />
+          </span>
+        ) : (
+          <Star className={`w-6 h-6 ${email.isStarred ? 'fill-current' : ''}`} />
+        )}
       </button>
 
       <div className="flex-1 min-w-0">

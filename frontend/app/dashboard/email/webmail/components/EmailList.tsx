@@ -156,6 +156,17 @@ export default function EmailList({
     setSelectedIds(newSelection);
   };
 
+  // The list moves down on a hold, so letting go can land on another email
+  const isReleasing = useRef(false);
+  const handleHold = (id: string) => {
+    isReleasing.current = true;
+    navigator.vibrate?.(10);
+    handleSelect(id, true);
+  };
+  const ignoreRelease = (e: React.MouseEvent) => {
+    if (isReleasing.current) e.stopPropagation();
+  };
+
   const handleStar = async (id: string) => {
     const email = emails.find(e => e.id === id);
     if (!email) return;
@@ -266,7 +277,11 @@ export default function EmailList({
   const folderLabel = folderLabels[folder] ?? folder.replace('custom:', '');
 
   return (
-    <div className="h-full flex flex-col bg-[var(--d2-bg)] border-r border-[var(--d2-border-subtle)]">
+    <div
+      onPointerDownCapture={() => { isReleasing.current = false; }}
+      onClickCapture={ignoreRelease}
+      className="h-full flex flex-col bg-[var(--d2-bg)] border-r border-[var(--d2-border-subtle)]"
+    >
       <div className="p-4 border-b border-[var(--d2-border-subtle)]">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-bold text-[var(--d2-text)]">
@@ -455,7 +470,9 @@ export default function EmailList({
                 userEmail={userEmail}
                 myAddress={aliases.length ? myAddressOf(email, userEmail, aliases) : undefined}
                 isSelected={selectedIds.has(email.id)}
+                isSelecting={selectedIds.size > 0}
                 isActive={email.id === selectedEmailId}
+                onHold={handleHold}
                 onSelect={handleSelect}
                 onClick={handleEmailClick}
                 onStar={handleStar}
