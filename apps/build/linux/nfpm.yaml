@@ -1,0 +1,21 @@
+name: alone-mail
+arch: amd64
+version: ${VERSION}
+maintainer: alo.ne <noreply@alo.ne>
+description: The alo.ne mail app
+homepage: https://alo.ne
+
+contents:
+  - src: bin/alone-mail
+    dst: /usr/bin/alone-mail
+  - src: build/linux/alone-mail.desktop
+    dst: /usr/share/applications/alone-mail.desktop
+  - src: build/icon.png
+    dst: /usr/share/icons/hicolor/512x512/apps/alone-mail.png
+
+depends: [libgtk-4-1, libwebkitgtk-6.0-4]
+overrides:
+  rpm:
+    depends: [gtk4, webkitgtk6.0]
+  archlinux:
+    depends: [gtk4, webkitgtk-6.0]

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AloneMail
+Comment=Read and send your alo.ne mail
+Exec=alone-mail
+Icon=alone-mail
+Categories=Network;Email;
+StartupWMClass=alone-mail

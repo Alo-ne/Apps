@@ -1,0 +1,52 @@
+@import "../../../frontend/app/globals.css";
+@import "../../../frontend/app/dashboard/styles.css";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/radio-canada-big";
+
+@source "../../../frontend/app/dashboard";
+@source "../../../frontend/app/clientLayout.tsx";
+@source "../../../frontend/app/webmail-site";
+@source "../../../frontend/components/ServiceSite.tsx";
+@source "../../../frontend/components/landing/svgs";
+
+:root {
+  --font-figtree: "Figtree Variable";
+  --font-geist-mono: "Geist Mono Variable";
+  --font-radio-canada: "Radio Canada Big Variable";
+}
+
+:root:has([data-stage]) {
+  --d2-text-muted: rgba(235, 232, 255, 0.55);
+  --d2-surface-hover: rgba(255, 255, 255, 0.09);
+}
+
+.group\/site > header {
+  --wails-draggable: drag;
+}
+
+.group\/site > header :is(a, button) {
+  --wails-draggable: no-drag;
+}
+
+:root:has(.window-buttons) .group\/site > header {
+  padding-right: 8rem;
+}
+
+@media (pointer: fine) {
+  :root, .group\/site {
+    --bar: 2.5rem;
+  }
+
+  .group\/site > header {
+    height: var(--bar);
+  }
+
+  :root:has([data-mailbox]) .group\/site > header {
+    background: var(--d2-sidebar);
+  }
+
+  :root:not(:has(.window-buttons)) .group\/site > header {
+    padding-left: 6rem;
+  }
+}

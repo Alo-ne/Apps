@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "typeRoots": ["../../frontend/node_modules/@types"],
+    "types": ["node"],
+    "paths": {
+      "@/*": ["../../frontend/*"],
+      "next/link": ["./src/shims/link.ts"],
+      "next/navigation": ["./src/shims/navigation.ts"],
+      "lucide-react": ["../../frontend/node_modules/lucide-react"],
+      "react-hot-toast": ["../../frontend/node_modules/react-hot-toast"]
+    }
+  },
+  "include": ["src", "../../frontend/lib/*.worker.ts"]
+}

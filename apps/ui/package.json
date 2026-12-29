@@ -1,0 +1,17 @@
+{
+  "name": "alone-mail",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build"
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "^5.2.0",
+    "@fontsource-variable/geist-mono": "^5.2.0",
+    "@fontsource-variable/radio-canada-big": "^5.2.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@wailsio/runtime": "3.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6"
+  }
+}
