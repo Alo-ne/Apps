@@ -128,7 +128,7 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
     <motion.div
       initial={opening ? false : { opacity: 0 }}
       animate={opening ? undefined : { opacity: 1 }}
-      data-mailbox
+      data-mailbox={selectedEmail ? 'email' : 'list'}
       className="fixed inset-0 pt-[var(--bar,3.5rem)] pb-[var(--nav-space,88px)] min-[1100px]:landscape:pb-0 flex flex-row transition-[padding] duration-300"
       style={{
         ...opening?.style,

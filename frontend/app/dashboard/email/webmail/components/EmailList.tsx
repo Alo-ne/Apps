@@ -96,8 +96,9 @@ export default function EmailList({
       setError(null);
     } catch (err: any) {
       if (request !== requests.current) return;
-      setError(err.message || "Failed to load emails");
-      toast.error("Failed to load emails");
+      const message = err.message || "Failed to load emails";
+      if (reset) setError(message);
+      toast.error(message);
     } finally {
       if (request === requests.current) {
         setLoading(false);
@@ -209,7 +210,6 @@ export default function EmailList({
           toast.success(`Marked ${ids.length} email${ids.length > 1 ? 's' : ''} as unread`);
           break;
         case 'trash':
-          // already in trash then we fucking delete for good
           if (folder === 'trash') {
             setConfirmingDelete(true);
             return;

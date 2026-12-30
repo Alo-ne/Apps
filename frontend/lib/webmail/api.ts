@@ -119,7 +119,7 @@ export async function getEmails(
 }
 
 export async function getEmail(uid: string, folder: string = 'inbox'): Promise<Email> {
-  return authFetch<Email>(`/webmail/email/${uid}?folder=${folder}`);
+  return authFetch<Email>(`/webmail/email/${uid}?${new URLSearchParams({ folder })}`);
 }
 
 export async function markAsRead(uids: string[], folder: string = 'inbox'): Promise<void> {
@@ -157,7 +157,6 @@ export async function trashEmails(uids: string[], folder: string = 'inbox'): Pro
   });
 }
 
-// gone gone, only for emails already in trash
 export async function deleteEmails(uids: string[], folder: string = 'trash'): Promise<void> {
   await authFetch('/webmail/delete', {
     method: 'POST',

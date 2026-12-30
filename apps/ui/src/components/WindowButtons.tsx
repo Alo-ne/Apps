@@ -13,7 +13,7 @@ export default function WindowButtons() {
 
   return (
     <>
-      {isOffline && state.accessToken && <p role="status" className="fixed inset-x-0 top-0 z-20 h-[var(--bar,3.5rem)] px-4 flex items-center justify-center pointer-coarse:in-[:root:has([data-mailbox])]:justify-end text-[13px] pointer-events-none text-[var(--d2-text-muted)]">Offline, showing saved mail</p>}
+      {isOffline && state.accessToken && <p role="status" className="fixed inset-x-0 top-0 z-20 h-[var(--bar,3.5rem)] px-4 flex items-center justify-center pointer-coarse:in-[:root:has([data-mailbox])]:justify-end pointer-coarse:in-[:root:has([data-mailbox=email])]:hidden text-[13px] pointer-events-none text-[var(--d2-text-muted)]">Offline, showing saved mail</p>}
       {!System.IsMac() && !System.IsMobile() && (
         <div className="window-buttons fixed right-3 top-0 z-[100] h-[var(--bar,3.5rem)] flex items-center gap-1 [--d2-text-muted:var(--d2-text-secondary)]">
           <p className="fixed left-4 top-0 h-[var(--bar,3.5rem)] flex items-center gap-2 font-heading text-[14px] font-semibold pointer-events-none text-[var(--d2-text)]"><img src={icon} alt="" className="size-5" />AloneMail</p>
