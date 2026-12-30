@@ -7,6 +7,7 @@ import { Mail, Menu } from 'lucide-react'
 import WebmailSidebar from './WebmailSidebar'
 import EmailList from './EmailList'
 import EmailViewer from './EmailViewer'
+import AlertsButton from './AlertsButton' // TODO remove once applestore added
 import ComposeEmail, { type SaveOpenRef } from './ComposeEmail'
 import type { Email, EmailFolder } from '@/lib/webmail/types'
 import { myAddressOf } from '@/lib/webmail/aliases'
@@ -180,6 +181,7 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
           <span className="text-sm font-semibold capitalize" style={{ color: 'var(--d2-text)' }}>
             {currentFolder.replace('custom:', '')}
           </span>
+          {keys && <AlertsButton />}{/* TODO remove once applestore added */}
         </div>
         <div className="flex-1 overflow-hidden">
           <EmailList

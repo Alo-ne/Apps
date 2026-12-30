@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "bun build lib/push.sw.ts --target=browser --minify --env='NEXT_PUBLIC_*' --outfile=public/push.js # TODO remove once applestore added",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

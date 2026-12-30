@@ -358,7 +358,7 @@ export default function ComposeEmail({
       >
         <div
           onClick={() => setMode('normal')}
-          className="flex items-center gap-3 px-4 py-3 bg-[var(--d2-card)] border border-[var(--d2-border-accent)] rounded-xl shadow-2xl cursor-pointer hover:bg-[var(--d2-surface-hover)] transition-colors"
+          className="flex items-center gap-3 px-4 py-3 bg-[var(--d2-bg-elevated)] border border-[var(--d2-border-accent)] rounded-xl shadow-2xl cursor-pointer hover:bg-[var(--d2-bg)] transition-colors"
         >
           <span className="text-[var(--d2-text)] font-medium truncate flex-1">
             {subject || 'New Message'}
@@ -416,7 +416,7 @@ export default function ComposeEmail({
         className={containerClasses}
         style={containerStyle}
       >
-        <div className="h-full flex flex-col bg-[var(--d2-card)] border border-[var(--d2-border-accent)] rounded-xl shadow-2xl overflow-hidden">
+        <div className="h-full flex flex-col bg-[var(--d2-bg-elevated)] border border-[var(--d2-border-accent)] rounded-xl shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 bg-[var(--d2-primary-dim)] border-b border-[var(--d2-border-subtle)]">
             <span className="font-semibold text-[var(--d2-text)]">
               {replyTo ? 'Reply' : replyAll ? 'Reply All' : forwardFrom ? 'Forward' : 'New Message'}

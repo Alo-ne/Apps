@@ -10,6 +10,7 @@ import { getPasswordKeys } from './passwords';
 import { sealRequest } from './sealPassword';
 import { forgetTwoFactorProof, isCodeNeeded, saveTwoFactorProof, type TwoFactorService } from './twoFactor';
 import { openUserKeys, saveUserKeys, type UserKeys } from './userKeys';
+import { IS_HOME_SCREEN } from './userKeys'; // TODO remove once applestore added
 
 let accessToken: string | null = null;
 
@@ -256,7 +257,7 @@ export async function loginUser(username: string, password: string, totpCode?: s
         credentials = { nonce: challenge.nonce, signature: await signLogin(username, challenge.nonce!, keys) };
     }
 
-    const response = await fetch(`${API_ROOT}/sign-in`, {
+    const response = await fetch(`${API_ROOT}/sign-in${IS_HOME_SCREEN ? '?app=1' : ''}`, { // TODO remove once applestore added, only /sign-in stays
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
