@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, Menu } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 import WebmailSidebar from './WebmailSidebar'
 import EmailList from './EmailList'
@@ -56,10 +57,11 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
   const isReady = countsReady && listReady
   const opening = useOpening(isReady)
 
-  const loadAliases = useCallback(() => getWebmailAliases().then(({ aliases }) => {
-    setAliases(aliases ?? [])
-    return aliases ?? []
-  }, () => []), [])
+  const loadAliases = useCallback((): Promise<string[] | null> => getWebmailAliases().then(({ aliases }) => {
+    const list = aliases ?? []
+    setAliases(list)
+    return list
+  }, () => null), [])
   useEffect(() => { void loadAliases() }, [loadAliases])
 
   const handleFolderChange = (folder: EmailFolder) => {
@@ -75,13 +77,18 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
     try {
       showIfStillPicked({ originalTo: email.originalTo, ...await mailbox.getEmail(email.id, currentFolder) })
     } catch (error) {
-      if (mailbox.isPrivate) showIfStillPicked({ ...email, problem: (error as Error).message })
+      showIfStillPicked({ ...email, problem: error instanceof Error && error.message ? error.message : 'This email could not be opened' })
     }
   }
 
   // Without the aliases a reply goes out from the main address
   const openCompose = async (props: typeof composeProps) => {
-    setComposeProps({ ...props, aliases: aliases ?? await loadAliases() })
+    const loadedAliases = aliases ?? await loadAliases()
+    if (!loadedAliases) {
+      toast.error("Couldn't load your aliases, try again")
+      return
+    }
+    setComposeProps({ ...props, aliases: loadedAliases })
     setIsComposing(true)
   }
   const handleCompose = () => openCompose({})
@@ -98,6 +105,7 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
   }
 
   const handleEmailSent = () => {
+    setRemovedIds([])
     setRefreshKey(k => k + 1)
     if (currentFolder === 'sent') {
       setCurrentFolder('inbox')
@@ -110,7 +118,7 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
     if (selectedEmail?.id === id) setSelectedEmail(null)
   }
 
-  const handleRefresh = () => setRefreshKey(k => k + 1)
+  const handleRefresh = () => setRemovedIds([])
 
   return (
     <motion.div
@@ -192,8 +200,8 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
             folder={currentFolder}
             onEmailSelect={handleEmailSelect}
             selectedEmailId={selectedEmail?.id}
-            onRefresh={mailbox.isPrivate ? undefined : handleRefresh}
-            removedIds={mailbox.isPrivate ? removedIds : undefined}
+            onRefresh={handleRefresh}
+            removedIds={removedIds}
             onLoaded={markListReady}
           />
         </div>
@@ -268,6 +276,7 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
             userEmail={userEmail}
             aliases={composeProps.aliases ?? []}
             onSent={handleEmailSent}
+            onDiscarded={handleEmailDeleted}
             sidebarWidth={sidebarWidth}
             saveOpenRef={saveOpenRef}
           />

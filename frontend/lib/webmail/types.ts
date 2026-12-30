@@ -31,7 +31,7 @@ export interface Email {
 export type SenderCheck = 'verified' | 'passedOn' | 'firstKey' | 'unsigned' | 'invalid' | 'otherKey' | 'unknown' | 'unchecked';
 
 export type Delivery =
-  | { way: 'sealed'; recipients: { address: string; publicKey: Uint8Array<ArrayBuffer> }[] }
+  | { way: 'sealed'; recipients: { address: string; publicKey: Uint8Array<ArrayBuffer>; envelope?: string }[] }
   | { way: 'readable'; because: 'alias' | 'notPrivate'; addresses: string[] }
   | { way: 'ask'; address: string; newKey?: Uint8Array<ArrayBuffer> };
 

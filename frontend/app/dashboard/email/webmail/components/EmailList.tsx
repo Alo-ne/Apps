@@ -95,11 +95,13 @@ export default function EmailList({
       setTotal(response.total);
       setHasMore(response.hasMore);
       setError(null);
-    } catch (err: any) {
-      if (request !== requests.current) return;
-      const message = err.message || "Failed to load emails";
+      return true;
+    } catch (err) {
+      if (request !== requests.current) return false;
+      const message = err instanceof Error && err.message ? err.message : "Failed to load emails";
       if (reset) setError(message);
       toast.error(message);
+      return false;
     } finally {
       if (request === requests.current) {
         setLoading(false);
@@ -129,7 +131,8 @@ export default function EmailList({
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await fetchEmails(1, true);
+    const ok = await fetchEmails(1, true);
+    if (!ok) return;
     onRefresh?.();
     toast.success("Inbox refreshed");
   };
@@ -262,7 +265,7 @@ export default function EmailList({
         setEmails(prev =>
           prev.map(e => e.id === email.id ? { ...e, isRead: true } : e)
         );
-      });
+      }).catch(() => toast.error("Failed to mark email as read"));
     }
   };
 
