@@ -48,7 +48,7 @@ android: ui
 	cp -r build/android/. $(ANDROID)/res
 	rm -rf bin/android/app/src/release
 	cp -r build/android-release bin/android/app/src/release
-	sed -i 's/^        loadApplication();/&\n        MailService.start(this);/' $(ANDROID)/java/com/wails/app/MainActivity.java
-	GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC=$(NDK)/aarch64-linux-android30-clang go build -buildmode=c-shared -overlay bin/android/overlay.json -tags production,android -trimpath -ldflags "-s -w" -o $(ANDROID)/jniLibs/arm64-v8a/libwails.so .
+	sed -i 's/^        loadApplication();/        webView.setBackgroundColor(0);\n&\n        MailService.start(this);/' $(ANDROID)/java/com/wails/app/MainActivity.java
+	GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC=$(NDK)/aarch64-linux-android30-clang go build -buildmode=c-shared -overlay bin/android/overlay.json -tags production,android -trimpath -ldflags "-s -w -X apps/internal/config.Version=$(VERSION)" -o $(ANDROID)/jniLibs/arm64-v8a/libwails.so .
 	cd bin/android && sh gradlew --no-daemon -q assembleRelease
 	cp bin/android/app/build/outputs/apk/release/app-release.apk bin/AloneMail.apk

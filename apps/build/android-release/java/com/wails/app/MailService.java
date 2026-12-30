@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 public class MailService extends Service {
     private static final String EMAILS = "mail";
     private static final String WAITING = "waiting";
+    static final int UPDATE_READY = 2;
 
     static {
         System.loadLibrary("wails");
@@ -65,7 +66,12 @@ public class MailService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && intent.hasExtra(Intent.EXTRA_INTENT)) {
-            askToUpdate(intent.getParcelableExtra(Intent.EXTRA_INTENT));
+            Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (MailUpdater.isAppOpen()) {
+                startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } else {
+                askToUpdate(confirm);
+            }
         }
         return START_STICKY;
     }
@@ -76,7 +82,7 @@ public class MailService extends Service {
     }
 
     private void askToUpdate(Intent confirm) {
-        getSystemService(NotificationManager.class).notify(2, new Notification.Builder(this, EMAILS)
+        getSystemService(NotificationManager.class).notify(UPDATE_READY, new Notification.Builder(this, EMAILS)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle("A new version is ready")
                 .setContentText("Tap to update")

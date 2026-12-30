@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import type { AccountCheck, LedgerSummary } from '@/lib/ledger'
-import { verifyTwoFactor } from '@/lib/user'
-import { Action, Field, Heading, Muted, Panel } from './bits'
+import { checkPassword, has2faEnabled, verifyTwoFactor } from '@/lib/user'
+import { CodeForm } from '../../_components/CodeModal'
+import { Field, Heading, Muted, Panel } from './bits'
 import type { CheckState } from './CodeCheck'
 
 export function PasswordInput({ id, value, onChange, autoComplete, invalid, describedBy, autoFocus }: {
@@ -46,33 +47,51 @@ export function PasswordInput({ id, value, onChange, autoComplete, invalid, desc
   )
 }
 
-export const emptyCheck: AccountCheck = { currentPassword: '', totpCode: '' }
+// The code has its own step, it would expire while the rest is typed
+export function useAccountCheck(send: (account: AccountCheck) => Promise<void>) {
+  const [password, setPassword] = useState('')
+  const [isCodeStep, setIsCodeStep] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
-export function AccountCheckFields({ id, value, onChange, error }: { id: string; value: AccountCheck; onChange: (v: AccountCheck) => void; error?: string | null }) {
+  const change = (next: string) => { setPassword(next); setError(null) }
+  const back = () => setIsCodeStep(false)
+  const reset = () => { change(''); back() }
+
+  const sendCode = async (totpCode: string) => {
+    await send({ currentPassword: password, totpCode })
+    reset()
+  }
+
+  const submit = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await checkPassword(password)
+      if ((await has2faEnabled()).enabled !== false) setIsCodeStep(true)
+      else await sendCode('')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return { password, change, isCodeStep, error, busy, submit, sendCode, back, reset }
+}
+
+export function AccountPasswordField({ id, check: { password, change, error } }: { id: string; check: ReturnType<typeof useAccountCheck> }) {
   return (
-    <>
-      <Field label="Your dashboard password" htmlFor={`${id}-pw`} hint="The one you sign in with" error={error}>
-        <PasswordInput
-          id={`${id}-pw`}
-          value={value.currentPassword}
-          onChange={(v) => onChange({ ...value, currentPassword: v })}
-          autoComplete="current-password"
-          describedBy={error ? `${id}-pw-error` : `${id}-pw-hint`}
-          invalid={!!error}
-        />
-      </Field>
-      <Field label="2FA code, if you use it" htmlFor={`${id}-totp`}>
-        <input
-          id={`${id}-totp`}
-          value={value.totpCode}
-          onChange={(e) => onChange({ ...value, totpCode: e.target.value.trim() })}
-          autoComplete="one-time-code"
-          inputMode="numeric"
-          spellCheck={false}
-          className="lg-input w-full tabular-nums"
-        />
-      </Field>
-    </>
+    <Field label="Your dashboard password" htmlFor={`${id}-pw`} hint="The one you sign in with" error={error}>
+      <PasswordInput
+        id={`${id}-pw`}
+        value={password}
+        onChange={change}
+        autoComplete="current-password"
+        describedBy={error ? `${id}-pw-error` : `${id}-pw-hint`}
+        invalid={!!error}
+      />
+    </Field>
   )
 }
 
@@ -120,15 +139,12 @@ function GatePreview() {
   )
 }
 
-export function GateShell({ icon, title, preview = <GatePreview />, children }: { icon: ReactNode; title: string; preview?: ReactNode; children: ReactNode }) {
+export function GateShell({ title, preview = <GatePreview />, children }: { title: string; preview?: ReactNode; children: ReactNode }) {
   return (
     <Panel className="lg-gate">
       <div className="lg-gate-grid">
         <div className="relative px-6 pt-8 pb-6 sm:px-9 sm:pt-10 sm:pb-8 space-y-5">
-          <div className="flex items-center gap-3.5">
-            <div className="lg-gate-icon">{icon}</div>
-            <Heading className="text-[18px]">{title}</Heading>
-          </div>
+          <Heading className="text-[18px]">{title}</Heading>
           {children}
         </div>
         {preview}
@@ -142,48 +158,17 @@ export const submitLabel = (check: CheckState, base: string, anyway: string) =>
 
 // For ledgers whose owner requires 2FA
 export function TwoFactorForm({ label, onVerified }: { label: string; onVerified: () => void | Promise<void> }) {
-  const [code, setCode] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!code) return
-    setBusy(true)
-    setError(null)
-    try {
-      await verifyTwoFactor(code)
-      setCode('')
-      await onVerified()
-    } catch (err) {
-      setError((err as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
-    <form autoComplete="off" onSubmit={submit} className="space-y-4">
-      <Field label="2FA code" htmlFor="lg-2fa" error={error} hint="A recovery code works too">
-        <input
-          id="lg-2fa"
-          value={code}
-          onChange={(e) => { setCode(e.target.value.trim()); setError(null) }}
-          autoComplete="one-time-code"
-          spellCheck={false}
-          autoFocus
-          aria-invalid={!!error || undefined}
-          className="lg-input w-full tabular-nums"
-        />
-      </Field>
-      <Action type="submit" busy={busy} disabled={!code} className="w-full h-10">{busy ? 'Checking…' : label}</Action>
-    </form>
+    <CodeForm label={label} onSubmit={async (code) => {
+      await verifyTwoFactor(code)
+      await onVerified()
+    }} />
   )
 }
 
 export function TwoFactorStep({ summary, onVerified, footer }: { summary: LedgerSummary; onVerified: () => Promise<void>; footer?: ReactNode }) {
   return (
-    <GateShell icon={<ShieldCheck size={15} aria-hidden />} title="Confirm it's you">
+    <GateShell title="Confirm it's you">
       <Muted className="max-w-[46ch]">
         {summary.isOwner
           ? 'You asked everyone on this ledger to use 2FA. Enter the code from your authenticator app to open it.'
@@ -197,7 +182,7 @@ export function TwoFactorStep({ summary, onVerified, footer }: { summary: Ledger
 
 export function TwoFactorSetupScreen({ summary, footer }: { summary: LedgerSummary; footer?: ReactNode }) {
   return (
-    <GateShell icon={<ShieldCheck size={15} aria-hidden />} title="Turn on 2FA to open this ledger">
+    <GateShell title="Turn on 2FA to open this ledger">
       <Muted className="max-w-[46ch]">
         {summary.isOwner
           ? "This ledger requires 2FA for everyone, you included, and it's off on your account. Turn it back on, then come back here."

@@ -118,9 +118,7 @@ export default function Dashboard2WebmailPage() {
     setIsLoggedIn(false)
   }
 
-  const loaderLeft = isMobile ? 0 : sidebarWidth
-
-  if (loading) return <WebmailLoader left={loaderLeft} />
+  if (loading) return <WebmailLoader />
 
   if (failed) {
     return (

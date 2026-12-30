@@ -112,6 +112,9 @@ const UserContext = createContext<{
     addNotification: (notification: Omit<Notification, 'id'>) => void;
 } | undefined>(undefined);
 
+// Paused while a page still has something to show, like recovery codes
+export const signOut = { paused: false };
+
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [state, dispatch] = useReducer(userReducer, initialState);
     const refreshTimeoutRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -157,7 +160,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         dispatch({ type: 'SET_REFRESH_TOKEN', payload: 'httponly' });
                     }
                 }
-                if (data.error && data.error === 'Invalid refresh token') {
+                if (data.error === 'Invalid refresh token' && !signOut.paused) {
                     console.error('Invalid token, logging out');
                     dispatch({ type: 'LOGOUT' });
                 }

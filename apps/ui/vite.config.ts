@@ -18,6 +18,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^(@\/lib|\.\.)\/saveBlob$/, replacement: shim('saveBlob.ts') },
+      { find: './MailTotal', replacement: resolve(import.meta.dirname, 'src/components/AppVersion.tsx') },
       { find: 'next/link', replacement: shim('link.ts') },
       { find: 'next/navigation', replacement: shim('navigation.ts') },
       { find: '@', replacement: site },

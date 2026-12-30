@@ -13,27 +13,16 @@ import { myAddressOf } from '@/lib/webmail/aliases'
 import { getWebmailAliases, type Mailbox } from '@/lib/webmail/api'
 import type { UserKeys } from '@/lib/userKeys'
 import { StageLoading, useIsStageUp, useOpening } from '../../../../webmail-site/EnvelopeStage'
+import { useHoldLoading } from '@/lib/loadProgress'
 
-export function WebmailLoader({ left, overlay = false }: { left: number; overlay?: boolean }) {
+function HoldLoading() {
+  useHoldLoading()
+  return null
+}
+
+export function WebmailLoader() {
   const [isOnStage] = useState(useIsStageUp())
-  if (isOnStage) return <StageLoading />
-  return (
-    <motion.div
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className={`${overlay ? 'absolute top-[var(--bar,3.5rem)]' : 'fixed top-14'} inset-0 z-30 flex items-center justify-center`}
-      style={{ left, background: overlay ? 'var(--d2-bg-deep)' : undefined }}
-    >
-      <div className="flex flex-col items-center gap-3">
-        <div
-          className="w-10 h-10 rounded-full border-[3px] animate-spin"
-          style={{ borderColor: 'var(--d2-primary-dim)', borderTopColor: 'var(--d2-primary)' }}
-        />
-        <p className="text-sm" style={{ color: 'var(--d2-text-muted)' }}>Loading webmail…</p>
-      </div>
-    </motion.div>
-  )
+  return isOnStage ? <StageLoading /> : <HoldLoading />
 }
 
 export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, isMobile, onLock, saveOpenRef }: {
@@ -66,7 +55,6 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
   const markListReady = useCallback(() => setListReady(true), [])
   const isReady = countsReady && listReady
   const opening = useOpening(isReady)
-  const loaderLeft = isMobile ? 0 : sidebarWidth
 
   const loadAliases = useCallback(() => getWebmailAliases().then(({ aliases }) => {
     setAliases(aliases ?? [])
@@ -137,9 +125,7 @@ export default function MailboxView({ mailbox, keys, userEmail, sidebarWidth, is
       }}
     >
       {opening?.sheet}
-      <AnimatePresence>
-        {!isReady && <WebmailLoader left={loaderLeft} overlay />}
-      </AnimatePresence>
+      {!isReady && <WebmailLoader />}
 
       <div className="hidden md:block">
         <WebmailSidebar

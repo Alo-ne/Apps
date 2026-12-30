@@ -9,8 +9,8 @@ import { Dropdown } from '../../biolink/components/Dropdown'
 import { Action, Muted } from '../../ledger/_components/bits'
 import { copy, Fingerprint } from './bits'
 
-const printOf = async (keys: UserKeys, alias: string) =>
-  fingerprint(toBase64(alias ? (await openAliasSender(keys.aliasRoot, alias)).publicKey : keys.publicKey))
+const printOf = async (keys: UserKeys, address?: string) =>
+  fingerprint(toBase64(address ? (await openAliasSender(keys.aliasRoot, address)).publicKey : keys.publicKey))
 
 export function MyFingerprint({ keys, mailbox, aliases = [], className, trigger }: {
   keys: UserKeys
@@ -22,12 +22,13 @@ export function MyFingerprint({ keys, mailbox, aliases = [], className, trigger 
   const [open, setOpen] = useState(false)
   const [value, setValue] = useState('')
   const [alias, setAlias] = useState('')
+  const address = alias || mailbox
 
   useEffect(() => {
     let cancelled = false
-    printOf(keys, alias).then((print) => { if (!cancelled) setValue(print) })
+    printOf(keys, address).then((print) => { if (!cancelled) setValue(print) })
     return () => { cancelled = true }
-  }, [keys, alias])
+  }, [keys, address])
 
   return (
     <>
@@ -50,7 +51,7 @@ export function MyFingerprint({ keys, mailbox, aliases = [], className, trigger 
             />
           )}
           <Fingerprint value={value} />
-          <Muted>Read this out to anyone you share with. If they see the same one, it&apos;s really your key. It&apos;s the same in Passwords and Ledger.</Muted>
+          <Muted>Read this out to anyone you share with. If they see the same one, it&apos;s really your key. {mailbox ? 'Each of your addresses has its own.' : "It's the same in Passwords and Ledger."}</Muted>
         </div>
       </Modal>
     </>

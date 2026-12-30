@@ -11,7 +11,6 @@ import {
   Archive,
   AlertOctagon,
   Plus,
-  RefreshCw,
   Settings,
   Folder,
   Lock,
@@ -26,6 +25,7 @@ import type { EmailFolder } from "@/lib/webmail/types";
 import { useD2Theme } from "../../../_components/ThemeProvider";
 import { MyFingerprint } from "../../../passwords/_components/MyFingerprint";
 import { getFolderCounts } from "@/lib/webmail/api";
+import { MailTotal } from "./MailTotal";
 
 interface WebmailSidebarProps {
   currentFolder: EmailFolder;
@@ -231,14 +231,7 @@ export default function WebmailSidebar({
 
         <div className="p-4 border-t border-[var(--d2-border-subtle)]">
           <div className="mb-2 flex items-center justify-between text-xs text-[var(--d2-text-muted)]">
-            {loadingCounts ? (
-              <span className="flex items-center gap-1">
-                <RefreshCw className="w-3 h-3 animate-spin" />
-                Loading...
-              </span>
-            ) : (
-              `${counts.inbox.total} total emails`
-            )}
+            <MailTotal total={counts.inbox.total} isLoading={loadingCounts} />
             <button onClick={toggle} aria-label={isDark ? 'Light theme' : 'Dark theme'} className="hidden in-[.group\/site]:block p-2 -m-2 hover:text-[var(--d2-text)] transition-colors">
               {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>

@@ -165,7 +165,7 @@ select.lg-input option, select.lg-input optgroup { background: var(--d2-modal); 
   box-shadow: var(--d2-elevated-shadow);
 }
 @media (min-width: 768px) { .lg-savebar { bottom: 1rem; } }
-.lg-check[type="radio"]::after {
+.lg-check[type="radio"]:not(.lg-tick)::after {
   width: 0.42rem;
   height: 0.42rem;
   border: 0;
@@ -173,7 +173,7 @@ select.lg-input option, select.lg-input optgroup { background: var(--d2-modal); 
   background: #fff;
   transform: scale(0);
 }
-.lg-check[type="radio"]:checked::after { transform: scale(1); }
+.lg-check[type="radio"]:not(.lg-tick):checked::after { transform: scale(1); }
 textarea.lg-input { height: auto; min-height: 7rem; padding: 0.55rem 0.75rem; line-height: 1.5; }
 .lg-note {
   display: flex;

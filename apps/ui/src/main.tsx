@@ -6,6 +6,8 @@ import WindowButtons from './components/WindowButtons'
 import Service from './services/mail'
 import './app.css'
 
+if (localStorage.getItem('d2-theme') === 'light') document.documentElement.dataset.d2 = 'light'
+
 createRoot(document.getElementById('root')!).render(
   <D2ThemeProvider>
     <ClientLayout>

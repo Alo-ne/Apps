@@ -54,9 +54,11 @@ func main() {
 	})))
 
 	if config.Version != "" {
-		if err := update.StartUpdater(app); err != nil {
+		updater, err := update.NewUpdater(app)
+		if err != nil {
 			log.Fatal(err)
 		}
+		app.RegisterService(application.NewService(updater))
 	}
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

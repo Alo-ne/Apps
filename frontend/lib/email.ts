@@ -42,25 +42,23 @@ export async function hasEmailAccount(): Promise<any> {
     return resp.json()
   }
 
+// A failed lookup counts as free, the server has the last word
+export async function isEmailAvailable(username: string): Promise<boolean> {
+    try {
+      const resp = await fetch(`${API_ROOT}/email/check/${username}`, {
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
+      });
+      const { available } = await resp.json();
+      return available !== false;
+    } catch {
+      return true;
+    }
+}
+
 export async function registerEmailUser(username: string, password: string): Promise<any> {
     const accessToken = getAccessToken();
 
     const resp = await fetch(`${API_ROOT}/email/`, {
-        method: "POST",
-        headers: {
-        Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-            username,
-            password,
-        }),
-    });
-    return resp.json();
-}
-
-export async function loginEmailUser(username: string, password: string): Promise<any> {
-    const accessToken = getAccessToken();
-    const resp = await fetch(`${API_ROOT}/email/link`, {
         method: "POST",
         headers: {
         Authorization: `Bearer ${accessToken}`,

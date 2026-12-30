@@ -13,29 +13,28 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/updater"
 	"github.com/wailsapp/wails/v3/pkg/updater/providers/endpoint"
 )
 
-type updateService struct {
+type Updater struct {
 	app *application.App
 }
 
-func StartUpdater(app *application.App) error {
+func NewUpdater(app *application.App) (*Updater, error) {
 	key, err := base64.StdEncoding.DecodeString(config.UpdateKey)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(key) != ed25519.PublicKeySize {
-		return goerrors.New("invalid update key")
+		return nil, goerrors.New("invalid update key")
 	}
 	provider, err := endpoint.New(endpoint.Config{
 		URL:        config.UpdateURL,
 		HTTPClient: &http.Client{Timeout: 15 * time.Minute},
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	err = app.Updater.Init(updater.Config{
 		CurrentVersion: config.Version,
@@ -45,19 +44,17 @@ func StartUpdater(app *application.App) error {
 		PublicKey:      key,
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
-
-	service := &updateService{
+	if err := removeOldDownloads(); err != nil {
+		log.Println(err)
+	}
+	return &Updater{
 		app: app,
-	}
-	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		go service.updateChecker()
-	})
-	return nil
+	}, nil
 }
 
-func (service *updateService) removeOldDownloads() error {
+func removeOldDownloads() error {
 	executable, err := os.Executable()
 	if err != nil {
 		return err
@@ -74,38 +71,27 @@ func (service *updateService) removeOldDownloads() error {
 	return nil
 }
 
-func (service *updateService) offerUpdate(newVersion string) {
-	question := service.app.Dialog.Question().
-		SetTitle(config.Name).
-		SetMessage("Version " + newVersion + " is out. Do you want to update?")
-	question.AddButton("Update").OnClick(func() { go service.installUpdate() })
-	question.SetCancelButton(question.AddButton("Later"))
-	question.Show()
+func (updater *Updater) GetVersion() string {
+	return config.Version
 }
 
-func (service *updateService) installUpdate() {
-	install := func() error { return service.app.Updater.CheckAndInstall(service.app.Context()) }
-	if runtime.GOOS == "linux" {
-		install = func() error { return service.app.Browser.OpenURL(config.ReleaseURL) }
+func (updater *Updater) GetNewVersion() (string, error) {
+	release, err := updater.app.Updater.Check(updater.app.Context())
+	if err != nil || release == nil {
+		return "", err
 	}
-	if err := install(); err != nil {
-		log.Println(err)
-	}
+	return release.Version, nil
 }
 
-func (service *updateService) updateChecker() {
-	if err := service.removeOldDownloads(); err != nil {
-		log.Println(err)
+func (updater *Updater) Install() error {
+	switch runtime.GOOS {
+	case "android":
+		return installOnAndroid()
+	case "linux":
+		return updater.app.Browser.OpenURL(config.ReleaseURL)
 	}
-	for {
-		release, err := service.app.Updater.Check(service.app.Context())
-		if err != nil {
-			log.Println(err)
-		}
-		if release != nil {
-			service.offerUpdate(release.Version)
-			return
-		}
-		time.Sleep(time.Hour)
+	if err := updater.app.Updater.DownloadAndInstall(updater.app.Context()); err != nil {
+		return err
 	}
+	return updater.app.Updater.Restart(updater.app.Context())
 }

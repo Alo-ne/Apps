@@ -19,6 +19,7 @@ import AliasFilter from "./AliasFilter";
 import AliasPill from "./AliasPill";
 import EmailListItem from "./EmailListItem";
 import ConfirmPermanentDelete from "./ConfirmPermanentDelete";
+import LogoLoader from "../../../_components/LogoLoader";
 import type { Email, EmailFolder, EmailListResponse } from "@/lib/webmail/types";
 import { myAddressOf } from "@/lib/webmail/aliases";
 import { hasWebmailSession, type Mailbox } from "@/lib/webmail/api";
@@ -438,7 +439,7 @@ export default function EmailList({
       <div className="flex-1 overflow-y-auto">
         {loading && emails.length === 0 ? (
           <div className="flex items-center justify-center h-full">
-            <div className="w-8 h-8 border-2 border-[var(--d2-primary)] border-t-transparent rounded-full animate-spin" />
+            <LogoLoader label="Loading emails" />
           </div>
         ) : error ? (
           <div className="flex flex-col items-center justify-center h-full gap-3 px-4">

@@ -14,7 +14,7 @@ import { clearUserKeys, loadUserKeys, type UserKeys } from '@/lib/userKeys'
 import { AliasKeyError } from '@/lib/webmail/aliasKeys'
 import { endWebmailSession } from '@/lib/webmail/api'
 import { checkPublicKey, openPrivateMailbox, startPrivateSession, type PrivateMailbox, type PrivateState } from '@/lib/webmail/private'
-import { Action, Notice, Panel } from '../../../ledger/_components/bits'
+import { Action, Notice } from '../../../ledger/_components/bits'
 import { CodeScreen, UnlockScreen } from '../../../passwords/_components/Gate'
 import EnvelopeStage from '../../../../webmail-site/EnvelopeStage'
 import MailboxView, { WebmailLoader } from './MailboxView'
@@ -109,19 +109,14 @@ export default function PrivateWebmail({ state, userEmail, sidebarWidth, isMobil
     )
   }
 
+  if (!isMoving && phase.kind === 'loading') return <WebmailLoader />
+
   const step = isMoving ? (
     <Notice message="Your mail is still being encrypted. Finish that and your mailbox opens here.">
       <Link href="/dashboard/email" className="lg-focus inline-block rounded text-[12.5px] font-semibold" style={{ color: 'var(--d2-primary-light)' }}>
         Continue on the Email page
       </Link>
     </Notice>
-  ) : phase.kind === 'loading' ? (
-    <Panel>
-      <div className="p-6 space-y-3" aria-busy="true" aria-label="Loading webmail">
-        <span className="block h-4 w-32 rounded" style={{ background: 'var(--d2-surface)' }} />
-        <span className="block h-9 rounded-lg" style={{ background: 'var(--d2-surface)' }} />
-      </div>
-    </Panel>
   ) : phase.kind === 'error' ? (
     <Notice message={phase.message}>
       <Action variant="ghost" onClick={load}>Try again</Action>
@@ -132,10 +127,7 @@ export default function PrivateWebmail({ state, userEmail, sidebarWidth, isMobil
     <UnlockScreen onUnlocked={load} title="Your mailbox is locked" />
   )
 
-  if (!isDashboard) {
-    if (!isMoving && phase.kind === 'loading') return <WebmailLoader left={0} />
-    return <EnvelopeStage still>{step}</EnvelopeStage>
-  }
+  if (!isDashboard) return <EnvelopeStage still>{step}</EnvelopeStage>
 
   return (
     <div className="space-y-5">

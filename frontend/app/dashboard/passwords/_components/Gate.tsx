@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { Lock, ShieldCheck } from 'lucide-react'
 import { unlockPasswords } from '@/lib/user'
 import { Action, Field, Muted } from '../../ledger/_components/bits'
 import { CodeCheck, type CheckState } from '../../ledger/_components/CodeCheck'
@@ -67,8 +66,8 @@ export function UnlockScreen({ onUnlocked, title = 'Passwords is locked' }: { on
   }
 
   return (
-    <GateShell icon={<Lock size={15} aria-hidden />} title={title} preview={<Preview />}>
-      <Muted className="max-w-[46ch]">Enter the password you sign in with. It stays in your browser, which uses it to open the key to everything in here.</Muted>
+    <GateShell title={title} preview={<Preview />}>
+      <Muted className="max-w-[46ch]">Enter the password you sign in with to decrypt data</Muted>
       <form autoComplete="on" onSubmit={unlock} className="space-y-4">
         <Field label="Account password" htmlFor="pw-unlock" error={error}>
           <PasswordInput id="pw-unlock" value={password} onChange={(v) => { setPassword(v); setError(null) }} autoComplete="current-password" invalid={!!error} describedBy={error ? 'pw-unlock-error' : undefined} autoFocus />
@@ -87,7 +86,7 @@ export function UnlockScreen({ onUnlocked, title = 'Passwords is locked' }: { on
 
 export function CodeScreen({ onVerified }: { onVerified: () => Promise<void> }) {
   return (
-    <GateShell icon={<ShieldCheck size={15} aria-hidden />} title="Confirm it's you" preview={<Preview />}>
+    <GateShell title="Confirm it's you" preview={<Preview />}>
       <Muted className="max-w-[46ch]">
         You asked for a 2FA code here. Enter the one from your authenticator app. It also counts for your other services until you lock them.
       </Muted>

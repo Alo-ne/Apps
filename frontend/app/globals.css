@@ -334,6 +334,123 @@ input[type="number"] {
   animation: spin-slow 3s linear infinite;
 }
 
+@keyframes block-pulse {
+  50% { opacity: 0.35; }
+}
+.block-now {
+  animation: block-pulse 1.2s ease-in-out infinite;
+}
+@property --filled {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --beat {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.5;
+}
+@keyframes blocks-fill {
+  to { --filled: 10; }
+}
+@keyframes blocks-beat {
+  from { --beat: 0.06; }
+  to { --beat: 0.94; }
+}
+.blocks-filling { animation: blocks-fill 2s steps(10) infinite, blocks-beat 0.6s ease-in-out -0.3s infinite alternate; }
+.blocks-real { animation: blocks-beat 0.6s ease-in-out -0.3s infinite alternate; }
+.blocks-filling span {
+  --past: calc(var(--filled) - var(--block));
+  --lit: calc(clamp(0, var(--past), 1) * (1 - var(--beat)) + clamp(0, var(--past) + 1, 1) * var(--beat));
+  background: color-mix(in srgb, currentColor calc(var(--lit) * 100%), var(--unfilled, color-mix(in srgb, currentColor 16%, transparent)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .block-now { animation: none; opacity: 0.6; }
+  .blocks-filling { animation: none; }
+  .blocks-filling:not(.blocks-real) span { --lit: 0.6; }
+}
+
+.drawn-logo {
+  overflow: visible;
+  fill: currentColor;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 40%, transparent));
+}
+.drawn-wings { animation: wings-room 3.4s; }
+.wings-colours {
+  fill: var(--paint);
+  opacity: 0;
+  animation: wings-leave 0.8s ease-in 2.6s backwards;
+}
+.wings-plain { animation: wings-arrive 0.8s ease-out 2.3s backwards; }
+.wings-colours .logo-fill { fill-opacity: 1; }
+.wings-colours .logo-line { stroke: var(--paint); }
+.wings-colours .logo-spark { stroke: #f2efff; }
+.wings-colours .logo-shine { fill: #e4deff; }
+.logo-fill {
+  fill-opacity: 0.8;
+  animation: logo-pour 0.34s cubic-bezier(0.33, 1, 0.68, 1) calc(var(--start) + 0.4s) backwards;
+}
+.logo-line, .logo-spark, .logo-light {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  opacity: 0;
+}
+.logo-line {
+  stroke-dasharray: 1;
+  animation: logo-trace 0.74s var(--start);
+}
+.logo-spark {
+  stroke-width: 20;
+  stroke-linecap: round;
+  stroke-dasharray: 0.001 2;
+  animation: logo-spark 0.4s ease-in-out var(--start);
+}
+.logo-light {
+  animation: logo-run 3.33s linear var(--lag) infinite, logo-appear 0.6s 2.4s forwards;
+}
+.logo-shine {
+  opacity: 0;
+  filter: blur(8px);
+  animation: logo-shine 0.65s ease-in-out 1.6s;
+}
+@keyframes logo-pour {
+  from { clip-path: inset(var(--from)); fill-opacity: 1; }
+  to { clip-path: inset(0); }
+}
+@keyframes logo-trace {
+  from { opacity: 1; stroke-dashoffset: 1px; animation-timing-function: ease-in-out; }
+  54% { opacity: 1; stroke-dashoffset: 0; }
+  to { opacity: 0; stroke-dashoffset: 0; }
+}
+@keyframes logo-spark {
+  from { opacity: 1; stroke-dashoffset: 0; }
+  to { opacity: 1; stroke-dashoffset: -1px; }
+}
+@keyframes logo-run {
+  from { stroke-dashoffset: var(--tail); }
+  to { stroke-dashoffset: calc(var(--tail) - 1px); }
+}
+@keyframes logo-appear {
+  to { opacity: 0.5; }
+}
+@keyframes logo-shine {
+  from { opacity: 1; transform: translateX(-30%) skewX(-20deg); }
+  to { opacity: 1; transform: translateX(150%) skewX(-20deg); }
+}
+@keyframes wings-room { from, to { overflow: visible; } }
+@keyframes wings-leave { from { opacity: 1; } }
+@keyframes wings-arrive { from { opacity: 0; } }
+:root:not([data-d2="light"]) .drawn-logo {
+  filter: drop-shadow(0 0 8px rgba(124, 107, 255, 0.45));
+  .logo-fill { fill-opacity: 1; }
+  .logo-line, .logo-light { stroke: var(--wire); }
+  .logo-shine { fill: #a89bff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawn-logo *, .drawn-wings, .drawn-wings * { animation: none; }
+}
+
 @keyframes shimmer {
   0% {
     transform: translateX(-100%);

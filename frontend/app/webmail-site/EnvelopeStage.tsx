@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { animate, cubicBezier, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'framer-motion'
 import MailDomainWalls from '@/components/landing/svgs/mailDomains'
 import { EnvelopeBack, EnvelopeFlap, EnvelopeFront } from '@/components/landing/svgs/mailEnvelope'
+import LogoLoader from '../dashboard/_components/LogoLoader'
 
 const SECONDS = 2.2
 const SKIP_SECONDS = 0.25
@@ -156,9 +157,10 @@ function Envelope({ stage, still, isLoading, setSlot, onGone }: { stage: Stage; 
           {/* The card draws the edge or the steps inside get cut off */}
           <div ref={setSlot} className="relative [&_.rounded-2xl.overflow-hidden]:border-transparent! [&_.rounded-2xl.overflow-hidden]:bg-transparent!" />
           {isLoading && (
-            <motion.p role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25, duration: 0.3 }} className="absolute inset-0 grid place-items-center text-[13px]" style={{ color: 'var(--d2-text-secondary)' }}>
+            <motion.div role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25, duration: 0.3 }} className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[13px]" style={{ color: 'var(--d2-text-secondary)' }}>
+              <LogoLoader label="Opening your mailbox" />
               Opening your mailbox…
-            </motion.p>
+            </motion.div>
           )}
           <div aria-hidden className="absolute inset-0 rounded-2xl pointer-events-none" style={{ border: '1px solid var(--d2-border)' }} />
         </motion.div>

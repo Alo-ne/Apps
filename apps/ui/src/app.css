@@ -9,6 +9,8 @@
 @source "../../../frontend/app/webmail-site";
 @source "../../../frontend/components/ServiceSite.tsx";
 @source "../../../frontend/components/landing/svgs";
+@source "../../../frontend/components/shared/classicAuth.tsx";
+@source "../../../frontend/components/shared/codeInput.tsx";
 
 :root {
   --font-figtree: "Figtree Variable";

@@ -18,6 +18,7 @@ import "C"
 import (
 	"apps/internal/notices"
 	"apps/internal/store"
+	"apps/internal/update"
 	"context"
 	"encoding/json"
 	"log"
@@ -34,6 +35,14 @@ func Java_com_wails_app_MailService_waitForEmails(env *C.JNIEnv, _ C.jclass, hom
 		return 0
 	}
 	return C.toBytes(env, unsafe.Pointer(&emails[0]), C.jsize(len(emails)))
+}
+
+//export Java_com_wails_app_MailUpdater_waitForTap
+func Java_com_wails_app_MailUpdater_waitForTap(env *C.JNIEnv, _ C.jclass, milliseconds C.jlong, hasFailed C.jboolean) C.jboolean {
+	if update.WaitForTap(time.Duration(milliseconds)*time.Millisecond, hasFailed == C.JNI_TRUE) {
+		return C.JNI_TRUE
+	}
+	return C.JNI_FALSE
 }
 
 func waitForEmails(home, secret string) ([]byte, error) {

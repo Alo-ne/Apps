@@ -4,6 +4,7 @@ import {
 } from './accountKeys';
 import { fromBase64 } from './crypto';
 import { syncKeySettings } from './keySettings';
+import { track } from './loadProgress';
 import { loadPasswordKeys } from './passwordCopy';
 import { getPasswordKeys } from './passwords';
 import { sealRequest } from './sealPassword';
@@ -116,13 +117,25 @@ async function rememberUserKeys(token: string, wrapKey: CryptoKey) {
     }
 }
 
-export async function unlockPasswords(password: string): Promise<UserKeys> {
+async function openSeed(password: string) {
     const user = tokenUser();
     if (!user) throw new Error('Your session expired, log in again');
     const { value: { salt, wrappedSeed, settings } } = await loadPasswordKeys(user.id);
     const { wrapKey } = await derivePasswordKeys(password, fromBase64(salt));
     const seed = await unwrapSeed(wrapKey, wrappedSeed).catch(() => { throw new Error('Incorrect password'); });
-    const keys = await openUserKeys(seed, user.id);
+    return { userId: user.id, seed, settings };
+}
+
+export async function checkPassword(password: string): Promise<void> {
+    const user = tokenUser();
+    // Accounts on the old login can have no keys, the server checks those
+    if (user && (await getLoginChallenge(user.username)).legacy) return;
+    await openSeed(password);
+}
+
+export async function unlockPasswords(password: string): Promise<UserKeys> {
+    const { userId, seed, settings } = await openSeed(password);
+    const keys = await openUserKeys(seed, userId);
     await syncKeySettings(keys, settings);
     await saveUserKeys(keys);
     return keys;
@@ -136,8 +149,13 @@ export function installAuthRetry() {
     authRetryInstalled = true;
     const nativeFetch = window.fetch.bind(window);
 
-    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
         const url = typeof input === 'string' ? input : input instanceof Request ? input.url : input.toString();
+        const answer = send(url, input, init);
+        return url.startsWith(apiRoot) && !url.includes('/refresh-token') ? track(answer) : answer;
+    };
+
+    const send = async (url: string, input: RequestInfo | URL, init?: RequestInit) => {
         const plain = init;
         const seal = async () => url.startsWith(apiRoot) ? sealRequest(await replacePasswordWithProof(plain, nativeFetch), nativeFetch) : plain;
         init = await seal();

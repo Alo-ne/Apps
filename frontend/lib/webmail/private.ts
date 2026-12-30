@@ -2,8 +2,9 @@ import { API_ROOT } from '../config';
 import { deriveSecret } from '../accountKeys';
 import { fromBase64, toBase64 } from '../crypto';
 import { openMessage, openSignedMessage, sealForAll, sealMail, SealedMailError, type MailSummary, type OpenedMessage, type SealedFor } from '../mailSeal';
+import { registerEmailUser } from '../email';
 import { createSummaryOpener } from '../mailSummaries';
-import { getAccessToken, isTwoFactorNeeded, tokenUser } from '../user';
+import { getAccessToken, isTwoFactorNeeded, proveAccountPassword, tokenUser, unlockPasswords, verifyTwoFactor } from '../user';
 import { loadUserKeys, type UserKeys } from '../userKeys';
 import {
   archiveEmails, deleteEmails, getFolderCounts, markAsRead, markAsUnread, openPrivateSession, requestPrivateSession, sendEmail,
@@ -45,7 +46,7 @@ async function accountRequest<T>(method: string, path = '', body?: object): Prom
 }
 
 export const getPrivateState = () => accountRequest<PrivateState>('GET');
-const mailLoginOf = async (keys: UserKeys) => toBase64(await deriveSecret(keys.aliasRoot, MAIL_LOGIN_INFO));
+export const mailLoginOf = async (keys: UserKeys) => toBase64(await deriveSecret(keys.aliasRoot, MAIL_LOGIN_INFO));
 
 export async function startPrivateMailbox(keys: UserKeys, address: string, proof: string, mailPassword: string, totpCode = '') {
   const { publicKey } = await mailboxSenderOf(keys, address);
@@ -214,6 +215,24 @@ export async function encryptAllMail(options: MoveOptions & { onTooBig: (mails: 
       if (!(error instanceof NotFinishedError) || pass >= MAX_PASSES) throw error;
     }
   }
+}
+
+// The first mail password is their mail login, so a mailbox left half done can continue without asking for one
+export async function createPrivateMailbox(username: string, password: string, totpCode: string): Promise<void> {
+  const address = `${username}@alo.ne`;
+  const keys = await unlockPasswords(password);
+  const mailLogin = await mailLoginOf(keys);
+  const proof = await proveAccountPassword(password);
+  if (totpCode) await verifyTwoFactor(totpCode);
+
+  const { error } = await registerEmailUser(username, mailLogin);
+  if (error) throw new Error(error);
+  await startPrivateMailbox(keys, address, proof, mailLogin, totpCode);
+  await checkPublicKey(keys, address, await getPrivateState());
+
+  const { signal } = new AbortController();
+  const endSession = await startPrivateSession(keys, signal, mailLogin);
+  await encryptAllMail({ keys, address, signal, onProgress: () => {}, onTooBig: async () => {} }).finally(endSession);
 }
 
 type Entry = { email: Email; summaryPart: Bytes; isDirect?: boolean; text?: string };

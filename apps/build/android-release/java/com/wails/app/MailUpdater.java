@@ -2,13 +2,13 @@ package com.wails.app;
 
 import android.app.ActivityManager;
 import android.app.ActivityManager.RunningAppProcessInfo;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.os.Build;
 import android.os.FileUtils;
-import android.os.SystemClock;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -26,35 +26,44 @@ class MailUpdater {
     private static final long CHECK_EVERY = TimeUnit.HOURS.toMillis(1);
 
     private final Context context;
-    private String handledVersion;
+
+    private boolean isTapped;
 
     MailUpdater(Context context) {
         this.context = context;
     }
 
+    private static native boolean waitForTap(long milliseconds, boolean hasFailed);
+
     void watch() {
         while (true) {
+            long nextCheck = CHECK_EVERY;
+            boolean hasFailed = false;
             try {
-                update();
+                if (update()) {
+                    nextCheck = TimeUnit.DAYS.toMillis(1);
+                }
             } catch (Exception e) {
                 Log.e("MailUpdater", "update failed", e);
+                hasFailed = true;
             }
-            SystemClock.sleep(CHECK_EVERY);
+            isTapped = waitForTap(nextCheck, hasFailed);
         }
     }
 
-    private void update() throws Exception {
+    private boolean update() throws Exception {
         String version = latestVersion();
         String installed = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
-        if (version.equals(installed) || version.equals(handledVersion)) {
-            return;
+        if (version.equals(installed)) {
+            return false;
         }
         PackageInstaller installer = context.getPackageManager().getPackageInstaller();
         for (PackageInstaller.SessionInfo unfinished : installer.getMySessions()) {
-            if (System.currentTimeMillis() - unfinished.getCreatedMillis() < CHECK_EVERY) {
-                return;
+            if (!isTapped && System.currentTimeMillis() - unfinished.getCreatedMillis() < CHECK_EVERY) {
+                return false;
             }
             installer.abandonSession(unfinished.getSessionId());
+            context.getSystemService(NotificationManager.class).cancel(MailService.UPDATE_READY);
         }
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -65,12 +74,12 @@ class MailUpdater {
                 FileUtils.copy(apk, target);
                 session.fsync(target);
             }
-            while (isAppOpen()) {
-                SystemClock.sleep(TimeUnit.MINUTES.toMillis(1));
+            while (!isTapped && isAppOpen()) {
+                isTapped = waitForTap(TimeUnit.MINUTES.toMillis(1), false);
             }
             session.commit(PendingIntent.getForegroundService(context, 0, new Intent(context, MailService.class), PendingIntent.FLAG_MUTABLE).getIntentSender());
         }
-        handledVersion = version;
+        return true;
     }
 
     private String latestVersion() throws Exception {
@@ -88,7 +97,7 @@ class MailUpdater {
         return connection.getInputStream();
     }
 
-    private boolean isAppOpen() {
+    static boolean isAppOpen() {
         RunningAppProcessInfo state = new RunningAppProcessInfo();
         ActivityManager.getMyMemoryState(state);
         return state.importance == RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
