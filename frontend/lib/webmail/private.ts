@@ -30,6 +30,7 @@ class NotFinishedError extends Error {}
 export type PrivateState = { state: 'off' | 'moving' | 'on'; publicKey: string | null };
 
 type ListedMail = { id: string; isRead: boolean; isStarred: boolean; receivedAt: string; size: number; sealed: boolean; direct?: boolean; summary: string | null };
+type SealedRecipient = SealedFor & { envelope?: string };
 type SealedList = { emails: ListedMail[]; total: number; page: number; limit: number; hasMore: boolean };
 
 async function accountRequest<T>(method: string, path = '', body?: object): Promise<T> {
@@ -456,7 +457,7 @@ export function openPrivateMailbox(keys: UserKeys, address: string): PrivateMail
     const body = {
       from: from === ownAddress ? undefined : from,
       recipients: await Promise.all(recipients.map(async (recipient, i) => (
-        { address: recipient.address, summary: toBase64(summaryParts[i]), keyHash: await hashOfKey(recipient.publicKey) }
+        { address: recipient.envelope ?? recipient.address, summary: toBase64(summaryParts[i]), keyHash: await hashOfKey(recipient.publicKey) }
       ))),
       message: toBase64(messagePart),
     };
@@ -516,17 +517,21 @@ export function openPrivateMailbox(keys: UserKeys, address: string): PrivateMail
       // The tag stays in the email so only the recipient sees it
       const mailboxes = [...new Set(bare.map(withoutPlusTag))];
       const publicKeys = await getRecipientKeys(mailboxes);
-      const recipients: SealedFor[] = [];
+      const keys = new Map<string, Bytes>();
       for (const recipient of mailboxes) {
         const publicKey = publicKeys[recipient] ? fromBase64(publicKeys[recipient]) : undefined;
         const ownKey = await ownKeyOf(recipient);
         const known = ownKey ? await hashOfKey(ownKey) : await contacts.hashOf(recipient);
         if (known && (!publicKey || await hashOfKey(publicKey) !== known)) return { way: 'ask', address: recipient, newKey: publicKey };
-        if (publicKey) recipients.push({ address: recipient, publicKey });
+        if (publicKey) keys.set(recipient, publicKey);
       }
-      if (recipients.length < mailboxes.length) return { way: 'readable', because: 'notPrivate', addresses: bare.filter((recipient) => !publicKeys[withoutPlusTag(recipient)]) };
+      if (keys.size < mailboxes.length) return { way: 'readable', because: 'notPrivate', addresses: bare.filter((recipient) => !publicKeys[withoutPlusTag(recipient)]) };
       const sender = from.toLowerCase();
       if (sender !== ownAddress && !await aliasKeys.senderFor(sender)) return { way: 'readable', because: 'alias', addresses: bare };
+      const recipients: SealedRecipient[] = bare.map((address) => {
+        const mailbox = withoutPlusTag(address);
+        return { address: mailbox, publicKey: keys.get(mailbox)!, ...(address !== mailbox && { envelope: address }) };
+      });
       return { way: 'sealed', recipients };
     },
 
@@ -538,15 +543,20 @@ export function openPrivateMailbox(keys: UserKeys, address: string): PrivateMail
       requireOpen();
       const { message, raw } = delivery?.way === 'sealed'
         ? await sendSealed(request, delivery.recipients)
-        : await sendEmail(request) as { message: string; raw: string };
-      try {
-        await saveSealed(fromBase64(raw), { folder: 'sent', read: true });
-      } catch (error) {
-        console.error('Could not save the sent copy', error);
-        return { message, problem: "Your email was sent, but the copy for your Sent folder couldn't be saved" };
+        : await sendEmail(request) as { message: string; raw?: string };
+      let problem: string | undefined;
+      if (!raw) {
+        problem = "Your email was sent, but the copy for your Sent folder couldn't be saved";
+      } else {
+        try {
+          await saveSealed(fromBase64(raw), { folder: 'sent', read: true });
+        } catch (error) {
+          console.error('Could not save the sent copy', error);
+          problem = "Your email was sent, but the copy for your Sent folder couldn't be saved";
+        }
       }
       if (draftId) await deleteEmails([draftId], 'drafts').then(() => forget(draftId, 'drafts')).catch(() => {});
-      return { message };
+      return problem ? { message, problem } : { message };
     },
 
     async saveDraft({ id: draftId, ...draft }) {

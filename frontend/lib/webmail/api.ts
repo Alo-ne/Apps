@@ -20,8 +20,8 @@ async function requestSession(path: string, body: object, proof?: Record<string,
     credentials: 'include',
     body: JSON.stringify(body),
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Invalid email password');
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.error || 'Invalid email password');
 }
 
 export const requestPrivateSession = (body: object, proof: Record<string, string>) => requestSession('/private', body, proof);
@@ -89,9 +89,9 @@ export async function webmailRequest(endpoint: string, options: RequestInit = {}
 
   isOpen = response.status !== 401;
   if (!response.ok) {
-    const data = await response.json();
-    if (!session && data.error === 'Invalid email credentials') endWebmailSession();
-    throw new WebmailError(data.error || 'Request failed', response.status);
+    const data = await response.json().catch(() => null);
+    if (!session && data?.error === 'Invalid email credentials') endWebmailSession();
+    throw new WebmailError(data?.error || `Request failed (${response.status})`, response.status);
   }
 
   return response;

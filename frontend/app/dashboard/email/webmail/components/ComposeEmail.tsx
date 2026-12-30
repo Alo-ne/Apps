@@ -17,6 +17,7 @@ import type { Delivery, Email } from "@/lib/webmail/types";
 import { myAddressOf, sameAddress } from "@/lib/webmail/aliases";
 import type { Mailbox } from "@/lib/webmail/api";
 import { losesInEditor } from "@/lib/webmail/mime";
+import { appendRecipient } from "@/lib/webmail/recipients";
 import DeliveryLine from "./DeliveryLine";
 
 export type SaveOpenRef = RefObject<(() => Promise<void>) | null>;
@@ -31,6 +32,7 @@ interface ComposeEmailProps {
   userEmail: string;
   aliases: string[];
   onSent?: () => void;
+  onDiscarded?: (id: string) => void;
   sidebarWidth?: number;
   saveOpenRef?: SaveOpenRef;
 }
@@ -49,6 +51,7 @@ export default function ComposeEmail({
   userEmail,
   aliases,
   onSent,
+  onDiscarded,
   sidebarWidth = 256,
   saveOpenRef,
 }: ComposeEmailProps) {
@@ -69,7 +72,7 @@ export default function ComposeEmail({
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [fromAddress, setFromAddress] = useState(() => {
-    const answered = replyTo ?? replyAll;
+    const answered = replyTo ?? replyAll ?? forwardFrom;
     return draft?.from.address || (answered && myAddressOf(answered, userEmail, aliases)) || userEmail;
   });
   const [showFromDropdown, setShowFromDropdown] = useState(false);
@@ -146,13 +149,16 @@ export default function ComposeEmail({
   const recipients = JSON.stringify([...to, ...cc, ...bcc]);
   const deliveryChecks = useRef(0);
 
-  const checkDelivery = useCallback(async (): Promise<Delivery | null> => {
+  const checkDelivery = useCallback(async (
+    recipientList = recipients,
+    sender = fromAddress,
+  ): Promise<Delivery | null> => {
     const check = ++deliveryChecks.current;
-    const addresses: string[] = JSON.parse(recipients);
+    const addresses: string[] = JSON.parse(recipientList);
     let found: Delivery | null = null;
     let problem: string | null = null;
     try {
-      if (addresses.length) found = await mailbox.checkDelivery?.(fromAddress, addresses) ?? null;
+      if (addresses.length) found = await mailbox.checkDelivery?.(sender, addresses) ?? null;
     } catch (err) {
       problem = messageOf(err, "The recipients couldn't be checked, try again");
     }
@@ -180,10 +186,17 @@ export default function ComposeEmail({
     }
   };
   const latest = useRef(message);
+  const pendingInputs = useRef({ to: toInput, cc: ccInput, bcc: bccInput });
   const savedContents = useRef(draft ? contents : '');
   const isSent = useRef(false);
+  const discarding = useRef(false);
+  const sendingRef = useRef(false);
+  const [discardBusy, setDiscardBusy] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  useEffect(() => { latest.current = message; });
+  useEffect(() => {
+    latest.current = message;
+    pendingInputs.current = { to: toInput, cc: ccInput, bcc: bccInput };
+  });
 
   const inTurn = useCallback(<T,>(action: () => Promise<T>): Promise<T> => {
     const turn = queue.current.then(action);
@@ -193,41 +206,49 @@ export default function ComposeEmail({
 
   const saveDraft = useCallback(() => inTurn(async () => {
     const next = latest.current;
-    const nextContents = JSON.stringify(next);
-    if (!next.subject && !next.body.text && next.to.length === 0) return;
-    if (isSent.current || (mailbox.isPrivate && nextContents === savedContents.current)) return;
+    const pending = pendingInputs.current;
+    const addPending = (list: string[], input: string) => {
+      const result = appendRecipient(list, input);
+      return result.error ? list : result.list;
+    };
+    const draftTo = addPending(next.to, pending.to);
+    const draftCc = addPending(next.cc ?? [], pending.cc);
+    const draftBcc = addPending(next.bcc ?? [], pending.bcc);
+    const draftMessage = {
+      ...next,
+      to: draftTo,
+      cc: draftCc.length ? draftCc : undefined,
+      bcc: draftBcc.length ? draftBcc : undefined,
+    };
+    const nextContents = JSON.stringify(draftMessage);
+    if (!next.subject && !next.body.text && draftMessage.to.length === 0) return;
+    if (isSent.current || discarding.current || nextContents === savedContents.current) return;
 
     setSaving(true);
     try {
-      const saved = await mailbox.saveDraft({ id: draftId.current || undefined, ...next });
+      const saved = await mailbox.saveDraft({ id: draftId.current || undefined, ...draftMessage });
       draftId.current = saved.id || null;
       savedContents.current = nextContents;
       setLastSaved(new Date());
       setSaveFailed(false);
     } catch (err) {
-      setSaveFailed(mailbox.isPrivate);
+      setSaveFailed(true);
       throw err;
     } finally {
       setSaving(false);
     }
   }), [mailbox, inTurn]);
 
-  const restartsTimer = mailbox.isPrivate ? null : contents;
   useEffect(() => {
     const timer = setInterval(() => saveDraft().catch((err) => console.error('Failed to auto-save draft:', err)), 30000);
     return () => clearInterval(timer);
-  }, [saveDraft, restartsTimer]);
+  }, [saveDraft]);
 
   useEffect(() => {
     if (!saveOpenRef) return;
     saveOpenRef.current = saveDraft;
     return () => { saveOpenRef.current = null; };
   }, [saveOpenRef, saveDraft]);
-
-  const isValidEmailFormat = (email: string): boolean => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-  };
 
   const addRecipient = (
     input: string,
@@ -236,25 +257,22 @@ export default function ComposeEmail({
     setList: (v: string[]) => void,
     silent: boolean = false
   ) => {
-    const email = input.trim();
-    if (!email) return;
-
-    if (!isValidEmailFormat(email)) {
+    const result = appendRecipient(list, input);
+    if (result.error === 'invalid') {
       if (!silent) {
         toast.error('Invalid email address (requires @ and domain)');
       }
       return;
     }
-
-    if (list.includes(email)) {
+    if (result.error === 'duplicate') {
       if (!silent) {
         toast.error('Email already added');
       }
       setInput('');
       return;
     }
-
-    setList([...list, email]);
+    if (!input.trim()) return;
+    setList(result.list);
     setInput('');
   };
 
@@ -268,6 +286,27 @@ export default function ComposeEmail({
     if (bccInput.trim()) {
       addRecipient(bccInput, setBccInput, bcc, setBcc, true);
     }
+  };
+
+  const commitPendingInputs = () => {
+    const pendingTo = appendRecipient(to, toInput);
+    const pendingCc = appendRecipient(cc, ccInput);
+    const pendingBcc = appendRecipient(bcc, bccInput);
+    const invalid = pendingTo.error === 'invalid' ? 'To'
+      : pendingCc.error === 'invalid' ? 'CC'
+      : pendingBcc.error === 'invalid' ? 'BCC'
+      : null;
+    if (invalid) {
+      toast.error(`Invalid email address in ${invalid}`);
+      return null;
+    }
+    setTo(pendingTo.list);
+    setCc(pendingCc.list);
+    setBcc(pendingBcc.list);
+    setToInput('');
+    setCcInput('');
+    setBccInput('');
+    return { to: pendingTo.list, cc: pendingCc.list, bcc: pendingBcc.list };
   };
 
   const removeRecipient = (
@@ -294,7 +333,10 @@ export default function ComposeEmail({
   };
 
   const handleSend = async () => {
-    if (to.length === 0) {
+    if (sendingRef.current || discarding.current) return;
+    const next = commitPendingInputs();
+    if (!next) return;
+    if (next.to.length === 0) {
       toast.error('Please add at least one recipient');
       toInputRef.current?.focus();
       return;
@@ -305,40 +347,68 @@ export default function ComposeEmail({
       return;
     }
 
+    const finalMessage = {
+      from: fromAddress !== userEmail ? fromAddress : undefined,
+      to: next.to,
+      cc: next.cc.length ? next.cc : undefined,
+      bcc: next.bcc.length ? next.bcc : undefined,
+      subject: subject.trim(),
+      body: { text: body },
+    };
+    const allRecipients = JSON.stringify([...next.to, ...next.cc, ...next.bcc]);
+
+    sendingRef.current = true;
     setSending(true);
     try {
       const shown = delivery?.way;
-      const now = mailbox.isPrivate ? await checkDelivery() : null;
+      const now = mailbox.isPrivate ? await checkDelivery(allRecipients, fromAddress) : null;
       if (now && now.way !== 'sealed' && now.way !== shown) throw new Error('Read the note above Send first, then send it again');
       if (now?.way === 'ask') throw new Error(`Something changed for ${now.address}, decide what to do above Send first`);
       const send = async () => {
-        const sent = await mailbox.sendEmail({ ...message, subject: subject.trim(), draftId: draftId.current || undefined, delivery: now ?? undefined });
-        isSent.current = mailbox.isPrivate;
+        const sent = await mailbox.sendEmail({ ...finalMessage, draftId: draftId.current || undefined, delivery: now ?? undefined });
+        isSent.current = true;
         return sent;
       };
-      const { problem } = await (mailbox.isPrivate ? inTurn(send) : send());
+      const { problem } = await inTurn(send);
 
       if (problem) toast.error(problem);
       else toast.success('Email sent successfully!');
       onSent?.();
       onClose();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to send email');
+    } catch (err) {
+      toast.error(messageOf(err, 'Failed to send email'));
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
 
-  const handleDiscard = () => {
-    // TODO delete the saved draft too
-    onClose();
+  const handleDiscard = async () => {
+    if (sendingRef.current || discarding.current) return;
+    discarding.current = true;
+    setDiscardBusy(true);
+    try {
+      const deletedId = await inTurn(async () => {
+        const id = draftId.current;
+        if (!id) return null;
+        await mailbox.deleteEmails([id], 'drafts');
+        return id;
+      });
+      if (deletedId) onDiscarded?.(deletedId);
+      onClose();
+    } catch (err) {
+      discarding.current = false;
+      toast.error(messageOf(err, "Couldn't discard the draft"));
+    } finally {
+      setDiscardBusy(false);
+    }
   };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
-        handleSend();
+        void handleSend();
       }
       if (e.key === 'Escape') {
         onClose();
@@ -347,7 +417,7 @@ export default function ComposeEmail({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [contents, delivery]);
+  }, [contents, delivery, toInput, ccInput, bccInput]);
 
   if (mode === 'minimized') {
     return (
@@ -637,7 +707,7 @@ export default function ComposeEmail({
             <div className="flex items-center gap-2">
               <motion.button
                 onClick={handleSend}
-                disabled={sending || to.length === 0}
+                disabled={sending || discardBusy}
                 className="flex items-center gap-2 px-4 py-2 bg-[var(--d2-primary)] text-white rounded-lg font-medium hover:bg-[var(--d2-primary-light)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -670,7 +740,8 @@ export default function ComposeEmail({
               </button>
               <button
                 onClick={handleDiscard}
-                className="p-2 rounded hover:bg-red-500/10 text-[var(--d2-text-secondary)] hover:text-red-400 transition-colors"
+                disabled={discardBusy}
+                className="p-2 rounded hover:bg-red-500/10 text-[var(--d2-text-secondary)] hover:text-red-400 transition-colors disabled:opacity-50"
                 title="Discard"
               >
                 <Trash2 className="w-4 h-4" />

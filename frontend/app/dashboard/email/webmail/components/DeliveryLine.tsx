@@ -68,7 +68,7 @@ export default function DeliveryLine({ delivery, error, userEmail, onAccept }: {
       </p>
       {showKeys && (
         <>
-          {others.map((contact) => <KeyPrint key={contact.address} {...contact} />)}
+          {others.map((contact) => <KeyPrint key={contact.envelope ?? contact.address} {...contact} />)}
           <p className="text-[var(--d2-text-muted)]">Confirm this same key is shown in their webmail.</p>
         </>
       )}

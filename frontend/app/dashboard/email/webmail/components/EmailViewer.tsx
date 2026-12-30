@@ -114,7 +114,7 @@ export default function EmailViewer({
     setIsStarred(email.isStarred);
     setShowDetails(false);
     setIframeHeight(400);
-  }, [email.id, hasPrivateHtml]);
+  }, [email.id, email.isStarred, hasPrivateHtml, email.body.html]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -160,7 +160,7 @@ export default function EmailViewer({
     try {
       await archiveEmails([email.id], email.folder);
       toast.success('Email archived');
-      if (mailbox.isPrivate) onDelete(email.id);
+      onDelete(email.id);
       onClose();
     } catch (err) {
       toast.error('Failed to archive email');
@@ -242,7 +242,7 @@ export default function EmailViewer({
     <html>
     <head>
       <meta charset="utf-8">
-      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https:; font-src https: data:; img-src https: data:; upgrade-insecure-requests">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline' https:; font-src https: data:; img-src https: data:; upgrade-insecure-requests">
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <style>
         body {
@@ -507,7 +507,7 @@ export default function EmailViewer({
               ref={iframeRef}
               srcDoc={htmlContent}
               onLoad={handleIframeLoad}
-              sandbox="allow-same-origin"
+              sandbox=""
               className="w-full border-0 rounded-lg bg-transparent"
               style={{ height: `${iframeHeight}px` }}
               title="Email content"
