@@ -321,7 +321,7 @@ export async function loadUserKeys(userId: string): Promise<UserKeys | null> {
 }
 
 // Guests run this too so the paid file codes stay
-const KEPT = /^(d2-theme|alo-theme|alone_|watermark_|folderKeys$|e2ee_key_storage_mode$|passwords_key_storage_mode$)/;
+const KEPT = /^(d2-theme|alo-theme|alone_|watermark_|folderKeys$|key_settings_seen_|e2ee_key_storage_mode$|passwords_key_storage_mode$)/;
 
 export async function clearVault(): Promise<void> {
   forgetUserKeys();

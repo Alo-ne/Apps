@@ -177,7 +177,7 @@ function ModalInner({
   return (
     <div className="relative flex flex-col min-h-0">
       {hasHeader && (
-        <div className="flex-shrink-0 flex items-start justify-between gap-3 px-6 pt-5 pb-4">
+        <div className={cn('flex-shrink-0 flex justify-between gap-3 px-6 pt-5 pb-4', subtitle ? 'items-start' : 'items-center')}>
           <div className="flex items-baseline gap-2.5 min-w-0">
             {icon && (
               <span className="flex-shrink-0 inline-flex items-center justify-center self-center text-[var(--d2-text-secondary)]">

@@ -124,7 +124,7 @@ const isMailboxFull = (error: unknown) => isStatus(error, 507);
 
 export type MoveProgress = { done: number; total: number };
 export type BigMail = { key: string; subject: string; size: number; open: () => Promise<Bytes>; remove: () => Promise<void> };
-export type MoveOptions = {
+type MoveOptions = {
   keys: UserKeys;
   address: string;
   signal: AbortSignal;

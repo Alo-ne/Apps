@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import {
   Mail, AlertCircle, Lock, Eye, EyeOff, LogIn,
-  ArrowUpRight, Server, Inbox,
+  ArrowUpRight, Inbox,
 } from 'lucide-react'
 import Link from 'next/link'
 
@@ -18,6 +18,7 @@ import { CodeScreen } from '../../passwords/_components/Gate'
 import { hasEmailAccount } from '@/lib/email'
 import { getPasswordsStorageMode } from '@/lib/keyStorage'
 import { isTwoFactorNeeded } from '@/lib/user'
+import { Accent } from '../../_components/Accent'
 import {
   hasWebmailSession, startWebmailSession, endWebmailSession,
   getFolderCounts, normalMailbox,
@@ -216,7 +217,7 @@ export default function Dashboard2WebmailPage() {
                   className="font-heading text-xl font-semibold leading-tight"
                   style={{ color: 'var(--d2-text)', letterSpacing: '-0.02em' }}
                 >
-                  Webmail sign-in
+                  Webmail <Accent>sign-in</Accent>
                 </h1>
                 <p className="text-sm mt-0.5" style={{ color: 'var(--d2-text-muted)' }}>
                   Enter the mailbox password you set for <span className="d2-mono font-semibold" style={{ color: 'var(--d2-primary-light)' }}>{userEmail}</span>.
@@ -305,7 +306,7 @@ export default function Dashboard2WebmailPage() {
               </motion.button>
             </form>
 
-            <div className="mt-5 pt-4 flex items-center justify-between text-[11px]" style={{ borderTop: '1px solid var(--d2-border-subtle)' }}>
+            <div className="mt-5 pt-4 text-[11px]" style={{ borderTop: '1px solid var(--d2-border-subtle)' }}>
               <Link
                 href="/dashboard/email"
                 className="inline-flex items-center gap-1.5 font-semibold transition-colors"
@@ -313,14 +314,6 @@ export default function Dashboard2WebmailPage() {
               >
                 <Inbox size={11} />
                 Mailbox settings
-              </Link>
-              <Link
-                href="/dashboard/email/imap"
-                className="inline-flex items-center gap-1.5 font-semibold transition-colors"
-                style={{ color: 'var(--d2-primary-light)' }}
-              >
-                <Server size={11} />
-                IMAP setup
               </Link>
             </div>
           </div>

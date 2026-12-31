@@ -5,7 +5,7 @@ import {
 import { getPasswordKeys, setKeySettings } from './passwords';
 import { loadUserKeys, storeUserKeys, type UserKeys } from './userKeys';
 
-export type KeySettings = { passwords: KeyStorageMode; files: KeyStorageMode; appDays?: number };
+export type KeySettings = { passwords: KeyStorageMode; files: KeyStorageMode; appDays?: number; version?: number };
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 
@@ -13,9 +13,9 @@ const INFO = utf8('alo.ne key settings v1');
 const IV_LENGTH = 12;
 // Must match the server
 const PADDED_LENGTH = 256;
-const CLAIMED = 'key_settings_claimed';
 
 const unsentKey = (userId: string) => `key_settings_unsent_${userId}`;
+const seenKey = (userId: string) => `key_settings_seen_${userId}`;
 
 const algorithm = (iv: Uint8Array<ArrayBuffer>): AesGcmParams => ({ name: 'AES-GCM', iv, additionalData: INFO });
 
@@ -31,36 +31,29 @@ async function open({ ownerKey }: UserKeys, sealed: string): Promise<KeySettings
   return JSON.parse(new TextDecoder().decode(opened));
 }
 
-async function savedSettings(keys: UserKeys, sealed?: string | null): Promise<KeySettings> {
-  if (!sealed) {
-    return localStorage.getItem(CLAIMED)
-      ? { passwords: 'session', files: 'session' }
-      : { passwords: getPasswordsStorageMode(), files: getKeyStorageMode() };
-  }
-  return open(keys, sealed).catch((error): KeySettings => {
-    console.error('These key settings were damaged or tampered with, locking on every refresh', error);
-    return { passwords: 'memory', files: 'memory' };
-  });
-}
-
-// Never looser because the server could send back an older choice
-async function applyStricter({ passwords, files }: KeySettings): Promise<void> {
-  if (files === 'memory' && getKeyStorageMode() !== 'memory') setKeyStorageMode('memory');
-  if (passwords === 'memory' && getPasswordsStorageMode() !== 'memory') setPasswordsStorageMode('memory');
-  if (getPasswordsStorageMode() === 'memory') await storeUserKeys();
-}
-
 async function sync(keys: UserKeys, sealed?: string | null, token?: string): Promise<void> {
   const key = unsentKey(keys.userId);
   const unsent = localStorage.getItem(key);
-  const settings: KeySettings = { ...await savedSettings(keys, sealed), ...JSON.parse(unsent ?? '{}') };
-  await applyStricter(settings);
+  const seen = Number(localStorage.getItem(seenKey(keys.userId)));
+  const current: KeySettings = { passwords: getPasswordsStorageMode(), files: getKeyStorageMode() };
+  const saved = sealed ? await open(keys, sealed).catch((error): KeySettings => {
+    console.error('These key settings were damaged or tampered with, locking on every refresh', error);
+    return { passwords: 'memory', files: 'memory' };
+  }) : current;
+  let version = saved.version ?? 0;
+  // Only a newer choice can be looser because the server could send back an older one
+  const follow = (name: 'passwords' | 'files') => version > seen || saved[name] === 'memory' ? saved[name] : current[name];
+  const settings = { ...saved, passwords: follow('passwords'), files: follow('files'), ...JSON.parse(unsent ?? '{}') };
+  setKeyStorageMode(settings.files);
+  setPasswordsStorageMode(settings.passwords);
+  await storeUserKeys();
   if (settings.appDays) setAppLockDays(settings.appDays);
-  if (unsent || !sealed && Object.values(settings).includes('memory')) {
-    await setKeySettings(await seal(keys, settings), token);
+  version = Math.max(version, seen);
+  if (unsent || !sealed && Object.values(current).includes('memory')) {
+    await setKeySettings(await seal(keys, { ...settings, version: ++version }), token);
     if (localStorage.getItem(key) === unsent) localStorage.removeItem(key);
   }
-  localStorage.setItem(CLAIMED, '1');
+  localStorage.setItem(seenKey(keys.userId), String(version));
 }
 
 export async function syncKeySettings(keys: UserKeys, sealed?: string | null, token?: string): Promise<void> {

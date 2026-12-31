@@ -136,17 +136,3 @@ export async function getEmailEncryption(): Promise<{ enabled?: boolean; error?:
     });
     return resp.json();
 }
-
-// password is their mail password and there's no going back
-export async function enableEmailEncryption(password: string): Promise<{ enabled?: boolean; error?: string }> {
-    const accessToken = getAccessToken();
-    const resp = await fetch(`${API_ROOT}/email/encryption`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ password }),
-    });
-    return resp.json();
-}

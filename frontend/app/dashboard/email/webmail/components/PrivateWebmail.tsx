@@ -14,6 +14,7 @@ import { clearUserKeys, loadUserKeys, type UserKeys } from '@/lib/userKeys'
 import { AliasKeyError } from '@/lib/webmail/aliasKeys'
 import { endWebmailSession } from '@/lib/webmail/api'
 import { checkPublicKey, openPrivateMailbox, startPrivateSession, type PrivateMailbox, type PrivateState } from '@/lib/webmail/private'
+import { Accent } from '../../../_components/Accent'
 import { Action, Notice } from '../../../ledger/_components/bits'
 import { CodeScreen, UnlockScreen } from '../../../passwords/_components/Gate'
 import EnvelopeStage from '../../../../webmail-site/EnvelopeStage'
@@ -133,7 +134,7 @@ export default function PrivateWebmail({ state, userEmail, sidebarWidth, isMobil
     <div className="space-y-5">
       <header className="min-w-0">
         <h1 className="font-heading font-semibold leading-tight text-[clamp(1.5rem,2.4vw,1.875rem)]" style={{ letterSpacing: '-0.02em', color: 'var(--d2-text)' }}>
-          Webmail
+          Your <Accent>webmail</Accent>
         </h1>
         <p className="text-sm mt-1.5 truncate" style={{ color: 'var(--d2-text-muted)' }}>{userEmail}</p>
       </header>
