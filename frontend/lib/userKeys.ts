@@ -215,7 +215,7 @@ let current: UserKeys | null = null;
 const TAB = 'alo-vault-tab';
 const LAST_USED = 'alo-vault-used';
 export const IS_HOME_SCREEN = !!(globalThis.navigator as { standalone?: boolean })?.standalone; // TODO remove once applestore added, iOS sets this on sites opened from the home screen
-const IS_APP = !!process.env.NEXT_PUBLIC_IS_APP || IS_HOME_SCREEN; // TODO remove once applestore added, only the env stays
+export const IS_APP = !!process.env.NEXT_PUBLIC_IS_APP || IS_HOME_SCREEN; // TODO remove once applestore added, only the env stays
 const autoLockMs = () => (IS_APP ? getAppLockDays() * 24 * 60 : 15) * 60 * 1000;
 
 // IndexedDB outlives the browser but this lock goes with the last tab
@@ -321,7 +321,7 @@ export async function loadUserKeys(userId: string): Promise<UserKeys | null> {
 }
 
 // Guests run this too so the paid file codes stay
-const KEPT = /^(d2-theme|alo-theme|alone_|watermark_|folderKeys$|key_settings_seen_|e2ee_key_storage_mode$|passwords_key_storage_mode$)/;
+const KEPT = /^(d2-theme|alo-theme|alone_|watermark_|folderKeys$|key_settings_|e2ee_key_storage_mode$|passwords_key_storage_mode$)/;
 
 export async function clearVault(): Promise<void> {
   forgetUserKeys();

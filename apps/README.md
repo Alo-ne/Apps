@@ -1,6 +1,6 @@
 # AloneMail
 
-The alo.ne mail app for your computer and phone. Download it for [Windows](https://github.com/Alo-ne/Apps/releases/latest/download/AloneMail-Setup.exe), [Android](https://github.com/Alo-ne/Apps/releases/latest/download/AloneMail.apk) or Linux ([deb](https://github.com/Alo-ne/Apps/releases/latest/download/AloneMail.deb), [rpm](https://github.com/Alo-ne/Apps/releases/latest/download/AloneMail.rpm), [Arch](https://github.com/Alo-ne/Apps/releases/latest/download/AloneMail.pkg.tar.zst))
+The alo.ne mail app for your computer and phone. Download it for [Windows](https://download.alo.ne/latest/AloneMail-Setup.exe), [Android](https://download.alo.ne/latest/AloneMail.apk) or Linux ([deb](https://download.alo.ne/latest/AloneMail.deb), [rpm](https://download.alo.ne/latest/AloneMail.rpm), [Arch](https://download.alo.ne/latest/AloneMail.pkg.tar.zst))
 
 This repository holds exactly the code the app is built from. Every release is built by GitHub from its tag, see `.github/workflows/release.yml`.
 

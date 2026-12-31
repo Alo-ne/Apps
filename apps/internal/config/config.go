@@ -6,8 +6,8 @@ const (
 	ID           = "ne.alo.mail"
 	Name         = "AloneMail"
 	Folder       = "alone-mail"
-	ReleaseURL   = "https://github.com/Alo-ne/Apps/releases/latest"
-	UpdateURL    = ReleaseURL + "/download/update-mail.json"
+	ReleaseURL   = "https://download.alo.ne"
+	UpdateURL    = ReleaseURL + "/latest/update-mail.json"
 	UpdateKey    = "YAd003iKMMdAxpapPLB3pmHWEIfTT3oycbJDQcrE564="
 )
 

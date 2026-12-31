@@ -13,7 +13,7 @@ const SCRIPTS = 0.4
 const SIGN_IN = 0.1
 const OWN_ANIMATION = ['/dashboard', '/dashboard/biolink', '/webmail']
 
-export default function LoadingScreen({ path, isSignedIn, left, steps = 0 }: { path: string; isSignedIn: boolean; left: number; steps?: number }) {
+export default function LoadingScreen({ path, isSignedIn, left, steps = 0, isHidden = false }: { path: string; isSignedIn: boolean; left: number; steps?: number; isHidden?: boolean }) {
   const [isFirst] = useState(!isSignedIn)
   const [isGone, setIsGone] = useState(false)
   useState(() => startLoad(steps))
@@ -33,14 +33,12 @@ export default function LoadingScreen({ path, isSignedIn, left, steps = 0 }: { p
     let shown = isFirst ? scripts : 0
     let drawn = Number(drawing[0]?.currentTime ?? LOGO_MS)
     let busyAt = started
-    let hasLoaded = false
     let frame = 0
 
     const step = (now: number) => {
       const passed = Math.max(0, now - last)
       last = now
       if (!signedIn.current || !isLoaded()) busyAt = now
-      hasLoaded ||= loadedPart() > 0 || !isLoaded()
       const isDone = signedIn.current && (now - busyAt > QUIET_MS || (now - started > GIVE_UP_MS && !isHeld()))
       const real = signedIn.current ? before + (0.95 - before) * loadedPart() : scripts
       shown = Math.max(shown, Math.min(isDone ? 1 : real, shown + passed / FASTEST_MS))
@@ -54,15 +52,14 @@ export default function LoadingScreen({ path, isSignedIn, left, steps = 0 }: { p
         drawing.forEach((part) => { part.currentTime = Number(part.currentTime) + ahead })
       }
 
-      const isEmpty = isDone && !hasLoaded && !isFirst
-      if (!isEmpty && (shown < 1 || drawn < LOGO_MS)) {
+      if (shown < 1 || drawn < LOGO_MS) {
         frame = requestAnimationFrame(step)
         return
       }
       usePageShown.setState(true)
       if (!OWN_ANIMATION.includes(path)) raisePage(document.querySelector('.d2-page > div')!)
       node.style.pointerEvents = 'none'
-      node.animate({ opacity: [1, 0] }, { duration: 200, fill: 'forwards' }).onfinish = () => setIsGone(true)
+      node.animate({ opacity: 0 }, { duration: 200, fill: 'forwards' }).onfinish = () => setIsGone(true)
     }
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
@@ -73,7 +70,7 @@ export default function LoadingScreen({ path, isSignedIn, left, steps = 0 }: { p
   return (
     <div
       ref={screen}
-      className={`fixed right-0 bottom-0 flex items-center justify-center bg-[var(--d2-bg)] ${isFirst ? 'top-0 z-[70]' : 'top-14 z-20'}`}
+      className={`fixed right-0 bottom-0 flex items-center justify-center bg-[var(--d2-bg)] transition-opacity duration-200 ${isHidden ? 'opacity-0' : ''} ${isFirst ? 'top-0 z-[70]' : 'top-14 z-20'}`}
       style={isFirst ? { left: 0 } : { left, '--filled': 0 } as CSSProperties}
     >
       <LogoLoader isReal />

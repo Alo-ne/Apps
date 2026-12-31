@@ -5,6 +5,7 @@ import (
 	"apps/internal/store"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	goerrors "errors"
 	"io"
@@ -153,6 +154,16 @@ func (api *API) storeLogin(response *http.Response, body []byte) error {
 		}
 	}
 	return nil
+}
+
+func (api *API) GetFingerprint() ([]byte, error) {
+	cookie, err := api.store.Load(config.RefreshToken)
+	if err != nil {
+		return nil, err
+	}
+	_, token, _ := strings.Cut(string(cookie), "=")
+	hash := sha256.Sum256([]byte(token))
+	return hash[:6], nil
 }
 
 func (api *API) getStored(request *http.Request) (response *Response, isSaved bool) {

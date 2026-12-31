@@ -1,15 +1,15 @@
 import { API_ROOT } from './config';
 import {
-    confirmationProof, createAccountKeys, derivePasswordKeys, signLogin, unwrapSeed, type LoginChallenge,
+    confirmationProof, createAccountKeys, derivePasswordKeys, hkdf, signLogin, unwrapSeed, type LoginChallenge,
 } from './accountKeys';
-import { fromBase64 } from './crypto';
+import { decode, decrypt, encode, encrypt, fromBase64, importItemKey, toBase64 } from './crypto';
 import { syncKeySettings } from './keySettings';
 import { track } from './loadProgress';
 import { loadPasswordKeys } from './passwordCopy';
 import { getPasswordKeys } from './passwords';
 import { sealRequest } from './sealPassword';
 import { forgetTwoFactorProof, isCodeNeeded, saveTwoFactorProof, type TwoFactorService } from './twoFactor';
-import { openUserKeys, saveUserKeys, type UserKeys } from './userKeys';
+import { IS_APP, openUserKeys, saveUserKeys, type UserKeys } from './userKeys';
 import { IS_HOME_SCREEN } from './userKeys'; // TODO remove once applestore added
 
 let accessToken: string | null = null;
@@ -104,15 +104,35 @@ export async function proveAccountPassword(password: string): Promise<string> {
     return proof;
 }
 
+const SESSION_KEY = 'session_key';
+const SESSION_INFO = 'alo.ne session v1';
+const BROWSERS = { Edg: 'Edge', OPR: 'Opera', Firefox: 'Firefox', FxiOS: 'Firefox', Chrome: 'Chrome', CriOS: 'Chrome', Safari: 'Safari' };
+const SYSTEMS = ['iPhone', 'iPad', 'Android', 'Windows', 'Mac', 'Linux'];
+
+// Stays when Passwords locks, it only opens the session list
+const saveSessionKey = async (seed: Uint8Array<ArrayBuffer>) => localStorage.setItem(SESSION_KEY, toBase64(await hkdf(seed, SESSION_INFO)));
+
+const loadSessionKey = async () => importItemKey(fromBase64(localStorage.getItem(SESSION_KEY) ?? ''));
+
+// The server can't read this
+async function sealSession(): Promise<string> {
+    const browser = IS_APP ? 'App' : Object.entries(BROWSERS).find(([key]) => navigator.userAgent.includes(key))?.[1] ?? 'Browser';
+    const system = SYSTEMS.find((name) => navigator.userAgent.includes(name)) ?? 'unknown system';
+    const details = encode([`${browser} on ${system}`, new Date(serverNow())], 64);
+    return toBase64(await encrypt(await loadSessionKey(), details, SESSION_INFO));
+}
+
 // Logging in still works if this fails
 async function rememberUserKeys(token: string, wrapKey: CryptoKey) {
     try {
         const user = tokenUser(token);
         const { wrappedSeed, settings } = await getPasswordKeys(token);
         if (!user) return;
-        const keys = await openUserKeys(await unwrapSeed(wrapKey, wrappedSeed), user.id);
+        const seed = await unwrapSeed(wrapKey, wrappedSeed);
+        const keys = await openUserKeys(seed, user.id);
         await syncKeySettings(keys, settings, token);
         await saveUserKeys(keys);
+        await saveSessionKey(seed);
     } catch (error) {
         console.error('Could not unlock Passwords:', error);
     }
@@ -139,6 +159,7 @@ export async function unlockPasswords(password: string): Promise<UserKeys> {
     const keys = await openUserKeys(seed, userId);
     await syncKeySettings(keys, settings);
     await saveUserKeys(keys);
+    await saveSessionKey(seed);
     return keys;
 }
 
@@ -312,6 +333,7 @@ export async function refreshToken(): Promise<any> {
             'Content-Type': 'application/json',
         },
         credentials: 'include',
+        body: JSON.stringify({ details: await sealSession().catch(() => null) }),
     });
     return response.json();
 }
@@ -338,11 +360,12 @@ export async function has2faEnabled(): Promise<any> {
     return response.json();
 }
 
-async function twoFactorRequest<T>(method: 'POST' | 'PUT', path: string, body: object): Promise<T> {
+async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: object): Promise<T> {
     await ensureValidToken();
 
-    const response = await fetch(`${API_ROOT}/2fa${path}`, {
+    const response = await fetch(API_ROOT + path, {
         method,
+        credentials: 'include',
         headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${accessToken}`,
@@ -355,15 +378,34 @@ async function twoFactorRequest<T>(method: 'POST' | 'PUT', path: string, body: o
 }
 
 export async function verifyTwoFactor(totpCode: string): Promise<void> {
-    const { token } = await twoFactorRequest<{ token: string }>('POST', '/verify', { totpCode });
+    const { token } = await request<{ token: string }>('POST', '/2fa/verify', { totpCode });
     saveTwoFactorProof(token);
 }
 
 export const setTwoFactorServices = (services: number, currentPassword: string, totpCode: string): Promise<void> =>
-    twoFactorRequest('PUT', '/services', { services, currentPassword, totpCode });
+    request('PUT', '/2fa/services', { services, currentPassword, totpCode });
 
 export const isTwoFactorNeeded = async (service: TwoFactorService): Promise<boolean> =>
     isCodeNeeded((await getPasswordKeys()).twoFactorServices, service);
+
+type Session = { id: string; service: string; isApp: boolean; details: string };
+
+export async function getSessions() {
+    const { sessions, current } = await request<{ sessions: Session[]; current: string }>('GET', '/sessions');
+    const opened = await Promise.all(sessions.map(async ({ details, ...session }) => {
+        const [name, lastUsed] = await loadSessionKey()
+            .then((key) => decrypt(key, fromBase64(details), SESSION_INFO))
+            .then(decode<string[]>)
+            .catch(() => []);
+        // Same limits as the server
+        const expired = serverNow() - Date.parse(lastUsed) > (session.isApp ? 365 : 30) * 86_400_000;
+        return { ...session, name, lastUsed, expired };
+    }));
+    return { current, sessions: opened.sort((a, b) => (b.lastUsed ?? '').localeCompare(a.lastUsed ?? '')) };
+}
+
+export const endSessions = (ids: string[], currentPassword: string, totpCode: string) =>
+    request<object>('DELETE', '/sessions', { ids, currentPassword, totpCode });
 
 export async function enable2FA(currentPassword: string, totpCode: string | null): Promise<any> {
     await ensureValidToken();

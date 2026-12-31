@@ -22,7 +22,7 @@ import java.net.URLConnection;
 import java.util.concurrent.TimeUnit;
 
 class MailUpdater {
-    private static final String RELEASE = "https://github.com/Alo-ne/Apps/releases/latest/download/";
+    private static final String RELEASE = "https://download.alo.ne/latest/";
     private static final long CHECK_EVERY = TimeUnit.HOURS.toMillis(1);
 
     private final Context context;

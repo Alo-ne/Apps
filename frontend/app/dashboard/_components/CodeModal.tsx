@@ -71,10 +71,10 @@ export function CodePrompt({ text = 'Enter the 6-digit code from your authentica
   )
 }
 
-export function CodeModal({ open, onClose, ...prompt }: Omit<CodePromptProps, 'onBusy'> & { open: boolean; onClose?: () => void }) {
+export function CodeModal({ open, onClose, ...prompt }: Omit<CodePromptProps, 'onBusy' | 'onBack'> & { open: boolean; onClose?: () => void }) {
   const [busy, setBusy] = useState(false)
   return (
-    <Modal open={open} onClose={() => onClose?.()} dismissable={!!onClose && !busy} size="sm">
+    <Modal open={open} onClose={() => { if (!busy) onClose?.() }} dismissable={!!onClose} size="sm">
       <div className={onClose ? 'pb-2' : 'pt-7 pb-2'}><CodePrompt {...prompt} onBusy={setBusy} /></div>
     </Modal>
   )

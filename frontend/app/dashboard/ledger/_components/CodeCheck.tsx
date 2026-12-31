@@ -26,14 +26,14 @@ function initial(): CheckState {
   return 'running'
 }
 
-export function CodeCheck({ onState, gate = true }: { onState: (s: CheckState) => void; gate?: boolean }) {
+export function CodeCheck({ onState, gate = true }: { onState?: (s: CheckState) => void; gate?: boolean }) {
   const [state, setState] = useState<CheckState>(initial)
   const [run, setRun] = useState(0)
   const [height, setHeight] = useState(72)
   const [counts, setCounts] = useState<{ checked: number; total: number } | null>(null)
   const frame = useRef<HTMLIFrameElement>(null)
 
-  useEffect(() => { onState(state) }, [state, onState])
+  useEffect(() => { onState?.(state) }, [state, onState])
 
   useEffect(() => {
     if (state === 'local' || state === 'ok' || state === 'changed') return
@@ -78,7 +78,7 @@ export function CodeCheck({ onState, gate = true }: { onState: (s: CheckState) =
           Checking this site&apos;s code against our signed release{gate && ' before anything is unlocked'}
         </Note>
       )}
-      {state === 'ok' && (
+      {state === 'ok' && gate && (
         <Note>
           Signed code check passed{counts ? `, ${counts.total} files match the signed release` : ''}
         </Note>

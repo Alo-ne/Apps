@@ -58,21 +58,23 @@ export default function PrivateWebmail({ state, userEmail, sidebarWidth, isMobil
   isDashboard: boolean
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' })
-  const [attempt, setAttempt] = useState(0)
   const [isLocking, setIsLocking] = useState(false)
   const saveOpenRef = useRef<(() => Promise<void>) | null>(null)
   const isMoving = state.state === 'moving'
-  const load = useCallback(async () => setAttempt((n) => n + 1), [])
+  const leavingRef = useRef<AbortController | null>(null)
 
-  useEffect(() => {
+  const load = useCallback(async () => {
     if (isMoving) return
-    const leaving = new AbortController()
-    resolve(state, userEmail, leaving.signal).then((next) => {
-      if (!leaving.signal.aborted) setPhase(next)
-      else if (next.kind === 'ready') next.end()
-    })
-    return () => leaving.abort()
-  }, [state, userEmail, isMoving, attempt])
+    leavingRef.current?.abort()
+    const leaving = leavingRef.current = new AbortController()
+    const next = await resolve(state, userEmail, leaving.signal)
+    if (!leaving.signal.aborted) setPhase(next)
+    else if (next.kind === 'ready') next.end()
+  }, [state, userEmail, isMoving])
+  useEffect(() => {
+    ;(async () => { await load() })()
+    return () => leavingRef.current?.abort()
+  }, [load])
 
   const ready = phase.kind === 'ready' ? phase : null
   useEffect(() => ready?.end, [ready])

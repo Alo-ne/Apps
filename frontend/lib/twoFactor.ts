@@ -1,7 +1,7 @@
 import { getPasswordsStorageMode } from './keyStorage';
 
 // Must match the server
-export const TWO_FACTOR_SERVICES = { passwords: 1, email: 2, ledger: 4, files: 8 } as const;
+export const TWO_FACTOR_SERVICES = { passwords: 1, email: 2, ledger: 4, files: 8, chat: 16 } as const;
 export type TwoFactorService = keyof typeof TWO_FACTOR_SERVICES;
 
 export const TWO_FACTOR_NEEDED = 'Two-Factor Authentication is enabled. Please provide the TOTP code.';

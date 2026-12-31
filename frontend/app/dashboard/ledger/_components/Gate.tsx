@@ -55,8 +55,7 @@ export function useAccountCheck(send: (account: AccountCheck) => Promise<void>) 
   const [busy, setBusy] = useState(false)
 
   const change = (next: string) => { setPassword(next); setError(null) }
-  const back = () => setIsCodeStep(false)
-  const reset = () => { change(''); back() }
+  const reset = () => { change(''); setIsCodeStep(false) }
 
   const sendCode = async (totpCode: string) => {
     await send({ currentPassword: password, totpCode })
@@ -77,7 +76,7 @@ export function useAccountCheck(send: (account: AccountCheck) => Promise<void>) 
     }
   }
 
-  return { password, change, isCodeStep, error, busy, submit, sendCode, back, reset }
+  return { password, change, isCodeStep, error, busy, submit, sendCode, reset }
 }
 
 export function AccountPasswordField({ id, check: { password, change, error } }: { id: string; check: ReturnType<typeof useAccountCheck> }) {
